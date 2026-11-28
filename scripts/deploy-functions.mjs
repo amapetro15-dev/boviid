@@ -10,7 +10,8 @@ const ref = SUPABASE_URL.match(/https:\/\/([a-z0-9]+)\./)?.[1];
 if (!ref) { console.error('Не удалось понять id проекта из SUPABASE_URL'); process.exit(1); }
 
 // --use-api: собрать функцию на сервере Supabase, Docker на компьютере не нужен
-const res = spawnSync('npx', ['--yes', 'supabase@latest', 'functions', 'deploy', 'admin-users', '--project-ref', ref, '--use-api'], {
+// --yes: подтверждение развёртывания (запуск этой команды и есть согласие)
+const res = spawnSync('npx', ['--yes', 'supabase@latest', 'functions', 'deploy', 'admin-users', `--remote=${ref}`, '--use-api', '--yes'], {
   stdio: 'inherit', shell: true, env: { ...process.env, SUPABASE_ACCESS_TOKEN },
 });
 process.exit(res.status ?? 1);

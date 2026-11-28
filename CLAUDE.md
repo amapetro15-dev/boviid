@@ -82,7 +82,8 @@
 - Пароль базы в `SUPABASE_DB_URL` не принимается — скрипты работают через ключи API, прямое подключение не нужно.
 - Шаг 5 (идёт): импорт ✓ `npm run import` (2604 животных, 1142 в стаде, 67 515 событий, 19 006 доек,
   отчёт `docs/import-report.md`, повторный запуск без дублей, проверка `npm run db:counts`).
-  Осталось: `npm run deploy:functions` (нужен SUPABASE_ACCESS_TOKEN в .env) и вход ruk.ibraeva со сменой пароля
+  Функция admin-users развёрнута ✓ (`npm run deploy:functions`, токен с правами Edge Functions).
+  Осталось: вход ruk.ibraeva со сменой пароля
   на временной странице `npm run first-login` (http://localhost:5174).
 
 ## Бонусное задание (предложение)
