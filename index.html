@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BoviID — демо</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* VOICE: спокойный рабочий инструмент фермы, крупно и ясно, для рук в перчатках
+   IDEA: стиль Organic Biophilic (UI UX Pro Max): луг, земля, небо; жёлтая ушная бирка — номер коровы
+   PICTURE: паспорт коровы с лентой событий и графиком удоя; волна-холм в шапке и на входе
+   COLOUR and TYPE: кремовый фон, лесной зелёный, земляной коричневый, небесный голубой; Fira Sans
+   LAYOUT: верхняя панель + экран; на телефоне — нижняя навигация; скругления 16–24px, мягкие тени */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f3e8,#0f1713);--card:light-dark(#fffdf8,#18231d);--earth:light-dark(#8b4513,#d9a27a);--earthbg:light-dark(#f3e6d8,#2c1f16);--sky:light-dark(#1f6f99,#87ceeb);--skybg:light-dark(#e3f3fb,#122633);--shadow:0 8px 32px light-dark(rgba(60,40,10,.08),rgba(0,0,0,.35));--r:24px;--ink:light-dark(#14532d,#e8efe9);
+--mute:light-dark(#475569,#9db0a5);--line:light-dark(#e7dfcc,#26352d);--main:light-dark(#1f7a2e,#6cc785);
+--mainbg:light-dark(#14532d,#14402f);--tag:#f2c230;--tagink:#2a2205;--red:light-dark(#c0392b,#ff7a6b);
+--redbg:light-dark(#fbe4e0,#3a1c18);--amb:light-dark(#a16207,#ffcf5c);--ambbg:light-dark(#fff3cf,#3a2f10);
+--okbg:light-dark(#e1f2e9,#163327)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Fira Sans',system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border-radius:16px!important;cursor:pointer;transition:background-color .2s,border-color .2s,transform .15s,opacity .2s;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 16px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+.pri{background:var(--main);color:#fff;border:0;font-weight:700}.pri:hover{filter:brightness(1.08)}button:active{transform:scale(.97)}button:disabled{cursor:default;opacity:.45}
+.ic{flex:none;vertical-align:-4px}button .ic{margin-right:6px}.icon-only .ic{margin:0}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#4ade80}.dot.w{background:#facc15}.dot.off{background:#f87171}
+header nav button{display:inline-flex;align-items:center}
+input,select,textarea{min-height:48px;border-radius:16px;border:1px solid var(--line);background:var(--card);padding:0 14px;width:100%;font-size:16px}
+textarea{padding:12px 14px;min-height:80px}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}h1{font-size:clamp(28px,5vw,40px);font-weight:800}h2{font-size:22px}h3{font-size:17px}
+.mute{color:var(--mute)}.sm{font-size:14px}
+header{position:sticky;top:0;z-index:5;background:radial-gradient(120% 140% at 0% 0%,rgba(255,255,255,.10),transparent 55%),var(--mainbg);color:#fff;display:flex;align-items:center;gap:12px;padding:10px max(4vw,14px);flex-wrap:wrap}
+header .logo{font-weight:800;font-size:20px;display:flex;gap:8px;align-items:center}
+header nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+header nav button{background:transparent;border:0;color:#d9eee4}header nav button.on{background:rgba(255,255,255,.16);color:#fff}
+.net{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.25);border-radius:99px;padding:4px 6px 4px 12px;font-size:14px}
+.net button{min-height:32px;border-radius:99px;font-size:13px;padding:0 10px;background:#fff;color:#14201a;border:0}
+header:after{content:"";position:absolute;left:0;right:0;bottom:-17px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 18' preserveAspectRatio='none'%3E%3Cpath d='M0 0h1200v4c-150 14-300 14-450 6S450-2 300 6 100 16 0 10z' fill='%2314532d'/%3E%3C/svg%3E") center/100% 100% no-repeat;pointer-events:none}
+:root[data-theme=dark] header:after{filter:brightness(.6)}
+body{background-image:radial-gradient(light-dark(rgba(139,69,19,.035),rgba(255,255,255,.02)) 1px,transparent 1px);background-size:6px 6px}
+.blob{position:absolute;z-index:-1;pointer-events:none}
+main{max-width:1180px;margin:0 auto;padding:24px max(4vw,14px) 110px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.tile{border-radius:20px 20px 20px 8px;padding:16px 18px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}.tile:nth-child(2n){border-radius:20px 8px 20px 20px}
+.tile b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.tag{display:inline-flex;align-items:center;justify-content:center;background:var(--tag);color:var(--tagink);font-weight:800;border-radius:6px 6px 14px 14px;padding:3px 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag.big{font-size:28px;padding:6px 16px 10px}
+.pill{display:inline-flex;gap:6px;align-items:center;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:500;white-space:nowrap}
+.p-ok{background:var(--okbg);color:var(--main)}.p-warn{background:var(--ambbg);color:var(--amb)}.p-bad{background:var(--redbg);color:var(--red)}
+.list{display:flex;flex-direction:column}.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.row .grow{flex:1}.row button{min-height:40px}
+.click{cursor:pointer;transition:background-color .2s}.click:hover{background:color-mix(in srgb,var(--tag) 10%,transparent)}
+.tl{position:relative;padding-left:26px}.tl:before{content:"";position:absolute;left:8px;top:4px;bottom:4px;width:2px;background:var(--line)}
+.ev{position:relative;padding:8px 0 14px}.ev:before{content:"";position:absolute;left:-23px;top:13px;width:12px;height:12px;border-radius:50%;background:var(--c,var(--main));border:2px solid var(--card)}
+.ev .d{font-size:13px;color:var(--mute)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.tabs button{min-height:38px;border-radius:99px;white-space:nowrap}.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--main)}
+[hidden]{display:none!important}
+.hero{position:relative;overflow:hidden;border-radius:32px 32px 32px 12px;padding:clamp(22px,4vw,40px);margin-bottom:20px;color:#14321f;background:linear-gradient(180deg,light-dark(#dff1fb,#173244) 0%,light-dark(#eef7e6,#1b3326) 70%);box-shadow:var(--shadow);isolation:isolate}
+:root[data-theme=dark] .hero,.hero{color:var(--ink)}
+.hero .scene{position:absolute;inset:auto 0 0 0;width:100%;height:58%;z-index:-1}
+.hero h1{font-size:clamp(30px,5vw,46px)}
+.hero .tiles{margin-top:22px}.hero .tile{background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(6px)}
+.tile b{font-size:34px}
+.more{font-size:14px;color:var(--mute);padding-top:10px}
+.pill{white-space:normal;line-height:1.3;padding:4px 10px}
+.phead{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center}
+@media(max-width:600px){.phead{grid-template-columns:auto 1fr}.phead #pdf{grid-column:1/-1}.tag.big{font-size:22px;padding:4px 12px 8px}.hero{border-radius:24px}}
+.fig{position:relative;height:150px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fab{position:fixed;right:max(4vw,16px);bottom:24px;z-index:6;border-radius:99px;min-height:56px;padding:0 22px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(10,20,15,.55);display:none;align-items:flex-end;justify-content:center;padding:12px}
+.modal.on{display:flex}.sheet{background:var(--card);border-radius:28px 28px 20px 20px;box-shadow:var(--shadow);padding:20px;width:min(560px,100%);max-height:92vh;overflow:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:48px}.chips button.on{background:var(--main);color:#fff;border-color:var(--main)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;z-index:30;display:none;gap:12px;align-items:center;max-width:92vw}
+.toast.on{display:flex}.toast button{min-height:36px;background:transparent;color:var(--tag);border:1px solid var(--tag)}
+.hint{background:var(--earthbg);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:15px;display:flex;gap:10px;align-items:flex-start}
+.tg{background:var(--skybg);border-left:4px solid var(--sky);border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:8px}
+.login{max-width:720px;margin:6vh auto}
+.who{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.who button{text-align:left;min-height:72px;padding:12px 14px}
+.passport-print{background:#fff;color:#111;border-radius:12px;padding:18px;border:1px solid #ddd}
+.passport-print td{padding:4px 8px;border-bottom:1px solid #eee;vertical-align:top}
+table{border-collapse:collapse;width:100%}
+.demo{font-size:13px;color:var(--mute);text-align:center;margin-top:24px}
+@media(max-width:700px){header nav{position:fixed;left:0;right:0;bottom:0;z-index:7;margin:0;background:var(--mainbg);justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.15)}header nav button{flex-direction:column;gap:2px;font-size:12px;padding:4px 6px;min-height:52px}header nav button .ic{margin:0}.fab{bottom:84px}.toast{bottom:150px}main{padding-bottom:170px}}
+@media(prefers-reduced-motion:no-preference){.screen{animation:in .25s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header id="hdr" hidden>
+  <div class="logo"><span class="tag">ID</span> BoviID</div>
+  <div class="net" id="net"><span id="netTxt"></span><button id="netBtn"></button></div>
+  <nav id="nav"></nav>
+</header>
+<main id="app"></main>
+<button class="fab pri" id="fab" hidden></button>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"><span id="toastTxt"></span><button id="undo">Отменить</button></div>
+
+<script>
+{
+/* ---------- демо-данные (сгенерированы, не из файла заказчика) ---------- */
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(rnd()*a.length)];
+const NAMES=['Зорька','Милка','Бурёнка','Ромашка','Звёздочка','Ласточка','Белка','Нива','Дуся','Марта','Пеструшка','Вишня','Луна','Ночка','Рыжуха','Майка','Фиалка','Сирень','Гроза','Ива'];
+const GROUPS=['Группа 1 — раздой','Группа 2 — середина лактации','Группа 3 — конец лактации','Сухостой','Родильное','Тёлки'];
+const BULLS=['Буран 1102','Атлант 0877','Гранит 1290','Сокол 0954'];
+const DX=['Мастит','Эндометрит','Хромота','Кетоз'],DRUG=['Цефтиофур','Окситетрациклин','Кетопрофен','Пропиленгликоль'];
+const D=(n)=>{const d=new Date('2026-11-28');d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};
+const fmt=s=>new Date(s).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'});
+const cows=[];
+for(let i=0;i<48;i++){
+  const inv=String(1000+Math.floor(rnd()*900)+i*3);
+  const c={id:i,inv,inzh:'398'+String(Math.floor(rnd()*1e9)).padStart(9,'0'),name:NAMES[i%NAMES.length],
+    breed:pick(['Голштинская','Симментальская','Голштинская','Чёрно-пёстрая']),born:D(900+Math.floor(rnd()*1200)),
+    group:GROUPS[i%GROUPS.length],mother:i>6?String(1000+i*2):'',father:pick(BULLS),ev:[],yields:[]};
+  let base=22+rnd()*12;for(let m=11;m>=0;m--){let y=base+Math.sin(m/2)*3+rnd()*2;if(i%9===0&&m<1)y*=0.62;c.yields.push(+y.toFixed(1))}
+  c.ev.push({t:'birth',cat:'Происхождение',d:c.born,txt:'Рождение'+(c.mother?', мать '+c.mother:'')+', отец '+c.father,by:'Реестр'});
+  c.ev.push({t:'ins',cat:'Воспроизводство',d:D(300+Math.floor(rnd()*60)),txt:'Осеменение, бык '+c.father,by:'Осеменатор'});
+  if(i%5!==3)c.ev.push({t:'calv',cat:'Воспроизводство',d:D(30+Math.floor(rnd()*100)),txt:'Отёл, '+pick(['тёлочка','бычок']),by:'Оператор родилки'});
+  c.ev.push({t:'vac',cat:'Здоровье',d:D(60+Math.floor(rnd()*90)),txt:'Вакцинация против ящура',by:'Ветслужба'});
+  if(i%4===0){const k=i%3;c.ev.push({t:'vet',cat:'Здоровье',d:D(2+i%5),txt:DX[k]+', назначен '+DRUG[k],by:'Ветврач',drug:k<2?DRUG[k]:'',ban:k<2?D(-(3+i%4)):''})}
+  if(i%6===2)c.ev.push({t:'mov',cat:'Перемещения',d:D(20),txt:'Перевод в «'+c.group+'»',by:'Бригадир'});
+  if(i%7===5){c.ev=c.ev.filter(e=>e.t!=='ins')}
+  if(i%11===4)c.mother='';
+  cows.push(c)}
+/* Должности: код логина (3 буквы) и название */
+const ROLES={boss:['ruk','Руководитель'],vet:['vet','Ветврач'],zoo:['zoo','Зоотехник'],ins:['ins','Осеменатор'],op:['opr','Оператор родилки'],brig:['brg','Бригадир'],buh:['buh','Бухгалтерия']};
+const USERS=[
+ {n:'Гульнара Ибраева',r:'boss',l:'ruk.ibraeva',p:'Ruk-9250'},{n:'Айгерим Сапарова',r:'vet',l:'vet.saparova',p:'Vet-4821'},
+ {n:'Ержан Касымов',r:'zoo',l:'zoo.kasymov',p:'Zoo-1937'},{n:'Марат Ахметов',r:'ins',l:'ins.akhmetov',p:'Ins-5502'},
+ {n:'Динара Омарова',r:'op',l:'opr.omarova',p:'Opr-7714'},{n:'Серик Жумабаев',r:'brig',l:'brg.zhumabaev',p:'Brg-3068'},
+ {n:'Алия Нурланова',r:'buh',l:'buh.nurlanova',p:'Buh-4410'}].map(u=>({...u,role:ROLES[u.r][1],active:true,tmp:false}));
+const CAN={vet:['vet','vac'],zoo:['ins','calv','mov'],ins:['ins'],op:['calv'],brig:['mov'],buh:['disp'],boss:['vet','vac','ins','calv','mov','disp']};
+const EVN={vet:'Лечение',vac:'Вакцинация',ins:'Осеменение',calv:'Отёл',mov:'Перемещение',disp:'Выбытие'};
+const SEE={vet:['Здоровье','Происхождение'],zoo:null,ins:['Воспроизводство','Происхождение'],op:['Воспроизводство','Происхождение'],brig:['Перемещения','Происхождение'],buh:['Выбытие','Происхождение','Здоровье'],boss:null};
+const TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya',ә:'a',ғ:'g',қ:'k',ң:'n',ө:'o',ұ:'u',ү:'u',һ:'h',і:'i'};
+const translit=s=>s.toLowerCase().split('').map(c=>TR[c]??c).join('').replace(/[^a-z-]/g,'');
+const makeLogin=(r,full)=>{const base=ROLES[r][0]+'.'+translit(full.trim().split(/\s+/).pop()||'');let l=base,n=2;while(USERS.some(u=>u.l===l))l=base+n++;return l};
+const tempPass=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';return Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>a[b%a.length]).join('')};
+
+const P={bulb:'<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',plane:'<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',wifi:'<path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/>',check:'<path d="M20 6 9 17l-5-5"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/>',alert:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',send:'<path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="m15 18-6-6 6-6"/>',home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',chart:'<path d="M3 3v18h18M7 15v3M12 10v8M17 6v12"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'};
+const I=(n,z=20)=>`<svg class="ic" width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+/* ---------- состояние ---------- */
+let me=null,view='day',cur=null,online=true,queue=[],recent=[],filter='Всё',last=null,train=true;
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tgLog=[];
+const today='2026-11-28';
+const onAb=c=>c.ev.some(e=>e.ban&&e.ban>=today);
+const sick=c=>c.ev.some(e=>e.t==='vet'&&e.d>=D(10));
+const drop=c=>{const y=c.yields;return y[11]<y[10]*0.75};
+const gaps=c=>{const g=[];if(!c.mother)g.push('нет матери');if(!c.ev.some(e=>e.t==='ins'))g.push('нет осеменения перед отёлом');return g};
+const complete=()=>Math.round(cows.filter(c=>!gaps(c).length).length/cows.length*100);
+
+/* ---------- советы системы: правила по данным, для каждой должности ---------- */
+const daysAgo=d=>Math.round((new Date(today)-new Date(d))/864e5);
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const lastOf=(c,t)=>c.ev.filter(e=>e.t===t).sort((a,b)=>b.d.localeCompare(a.d))[0];
+function tips(c,r){
+  const o=[],y=c.yields,avg=+((y[8]+y[9]+y[10])/3).toFixed(1),pct=Math.round((1-y[11]/avg)*100);
+  const calv=lastOf(c,'calv'),ins=lastOf(c,'ins'),vac=lastOf(c,'vac'),ban=c.ev.find(e=>e.ban&&e.ban>=today);
+  const pregnant=ins&&(!calv||ins.d>calv.d);
+  if((r==='vet'||r==='boss')&&pct>=20)o.push({lv:'bad',t:`Удой упал на ${pct}%`,why:`Последний контроль ${y[11]} л, а в среднем за 3 месяца было ${avg} л. Частая причина — мастит или кетоз.`,act:'Осмотреть вымя и сделать экспресс-тест на мастит'});
+  if(r==='vet'&&ban&&daysAgo(ban.ban)>=-3)o.push({lv:'warn',t:'Заканчивается срок ожидания',why:`Молоко нельзя сдавать до ${fmt(ban.ban)} после препарата ${ban.drug}.`,act:'Перед сдачей молока взять пробу на остатки антибиотика'});
+  if(r==='vet'&&vac&&daysAgo(vac.d)>=120)o.push({lv:'warn',t:'Пора ревакцинация',why:`Последняя вакцинация была ${daysAgo(vac.d)} дней назад.`,act:'Включить корову в план вакцинаций на эту неделю'});
+  if(r==='vet'&&c.ev.filter(e=>e.t==='vet').length>=2)o.push({lv:'warn',t:'Повторные болезни',why:'Корова болела два раза и больше.',act:'Обсудить с зоотехником, стоит ли её выбраковать'});
+  if((r==='zoo'||r==='ins')&&calv&&!pregnant&&daysAgo(calv.d)>=60)o.push({lv:'warn',t:'Пора осеменять',why:`Прошло ${daysAgo(calv.d)} дней после отёла, а осеменения после него нет. Обычно осеменяют через 50–90 дней.`,act:'Проверить охоту и осеменить'});
+  if((r==='zoo'||r==='ins')&&pregnant&&daysAgo(ins.d)>=30&&daysAgo(ins.d)<60)o.push({lv:'info',t:'Проверить стельность',why:`Осеменение было ${daysAgo(ins.d)} дней назад.`,act:'Сделать УЗИ на стельность'});
+  if((r==='op'||r==='zoo')&&pregnant&&daysAgo(ins.d)>=265){const due=addDays(ins.d,283),late=daysAgo(due)>0;
+    o.push({lv:late?'bad':'warn',t:late?'Отёл просрочен':'Скоро отёл',why:`Осеменение ${fmt(ins.d)}, ожидаемый отёл около ${fmt(due)}`,act:late?'Проверить корову: возможно, отёл не записали или она не стельная':'Перевести в родильное отделение и подготовить место'})}
+  if(r==='brig'&&c.group.startsWith('Группа 1')&&y[11]<24)o.push({lv:'info',t:'Перевести в другую группу',why:`Удой ${y[11]} л — ниже уровня группы раздоя.`,act:'Перевести в «Группа 2 — середина лактации»'});
+  if(r==='brig'&&pregnant&&daysAgo(ins.d)>=220&&!c.group.startsWith('Сухостой')&&!c.group.startsWith('Родильное'))o.push({lv:'warn',t:'Пора в сухостой',why:'До отёла меньше двух месяцев.',act:'Перевести в группу «Сухостой»'});
+  const sickN=c.ev.filter(e=>e.t==='vet').length;
+  if((r==='zoo'||r==='boss')&&sickN>=2&&y[11]<avg*0.85)o.push({lv:'warn',t:'Кандидат на выбраковку',why:`Болела ${sickN} раза, удой ${y[11]} л — ниже своего среднего.`,act:'Обсудить выбраковку с ветврачом и руководителем'});
+  if(r==='buh'&&ban)o.push({lv:'bad',t:'Продажа на мясо запрещена',why:`Корова получала ${ban.drug}. Срок ожидания до ${fmt(ban.ban)}`,act:'Не оформлять продажу до окончания срока'});
+  if(r==='buh'&&sickN>=2&&y[11]<avg*0.85)o.push({lv:'info',t:'Возможная выбраковка',why:'Зоотехник видит её среди кандидатов на выбраковку.',act:'Подготовить акт, если руководитель согласует'});
+  if(r==='zoo'&&gaps(c).length)o.push({lv:'info',t:'Дополнить историю',why:'Не хватает: '+gaps(c).join(', ')+'.',act:'Найти данные в бумажном журнале и внести'});
+  return o.map(x=>({...x,c}))}
+const rank={bad:0,warn:1,info:2},lvCls={bad:'p-bad',warn:'p-warn',info:'p-ok'};
+function allTips(r){return cows.flatMap(c=>tips(c,r)).sort((a,b)=>rank[a.lv]-rank[b.lv])}
+function tipCard(x,showCow){return `<div class="row${showCow?' click':''}" ${showCow?`data-c="${x.c.id}"`:''} style="align-items:flex-start">${showCow?`<span class="tag">${x.c.inv}</span>`:''}<div class="grow"><span class="pill ${lvCls[x.lv]}">${x.t}</span>${showCow?` <b>${esc(x.c.name)}</b>`:''}<div class="sm mute" style="margin-top:4px">Почему: ${x.why}</div><div class="sm" style="margin-top:2px"><b>Что сделать:</b> ${x.act}</div></div>${showCow?'<span class="mute">›</span>':''}</div>`}
+let tipsAll=false;
+
+function toast(t,undo){$('#toastTxt').textContent=t;$('#undo').style.display=undo?'':'none';$('#toast').classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>$('#toast').classList.remove('on'),undo?10000:3000)}
+function tg(t){tgLog.unshift({t,at:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})})}
+function netUI(){$('#netTxt').innerHTML=online?(queue.length?'<span class="dot w"></span>Отправка…':'<span class="dot"></span>Онлайн'):'<span class="dot off"></span>Офлайн · в очереди: '+queue.length;$('#netBtn').innerHTML=online?I('plane',16)+'Режим полёта':I('wifi',16)+'Включить сеть'}
+
+const SCENE=`<svg class="scene" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="1040" cy="70" r="46" fill="light-dark(#ffe08a,#f3d27a)" opacity=".9"/><path d="M0 190C180 120 360 140 540 180s380 40 660-40v160H0z" fill="light-dark(#b9dfa3,#2c5236)"/><path d="M0 230c220-60 420-40 640 0s400 30 560-20v90H0z" fill="light-dark(#8fca78,#24452d)"/><g transform="translate(860 150)" fill="light-dark(#a0522d,#7a3f22)"><path d="M0 60V20L40 0l40 20v40z"/><path d="M28 60V36h24v24z" fill="light-dark(#f7f3e8,#3a2a1c)"/><path d="M-4 22 40-2l44 24" fill="none" stroke="light-dark(#fffdf8,#c9b8a0)" stroke-width="4"/></g><g fill="none" stroke="light-dark(#6b4a2b,#a88a6a)" stroke-width="3"><path d="M120 250h260M140 236v28M200 236v28M260 236v28M320 236v28M120 242h260"/></g></svg>`;
+/* ---------- экраны ---------- */
+function login(){
+  $('#hdr').hidden=true;$('#fab').hidden=true;
+  app.innerHTML=`<div class="login screen" style="position:relative;isolation:isolate"><svg class="blob" viewBox="0 0 600 600" style="width:min(520px,90vw);right:-12%;top:-8%"><path fill="var(--okbg)" d="M421 89c62 46 104 128 93 205s-75 150-152 183-167 26-226-25S50 316 62 241s70-142 140-176 157-22 219 24z"/></svg><svg class="blob" viewBox="0 0 600 600" style="width:min(300px,60vw);left:-10%;bottom:-6%"><path fill="var(--earthbg)" d="M447 130c45 54 52 143 16 212s-114 118-196 116-168-55-185-128 35-166 109-207 211-47 256 7z"/></svg><div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><span class="tag big">ID</span><h1>BoviID — цифровой паспорт коровы</h1></div>
+  <p class="mute">Должность привязана к учётной записи: после входа каждый видит только свою часть работы.</p>
+  <form class="card" id="lf" style="display:grid;gap:10px;max-width:440px" autocomplete="off">
+   <h2>Вход</h2>
+   <label for="lg">Логин</label><input id="lg" autocapitalize="off" spellcheck="false" placeholder="Например, vet.saparova">
+   <label for="pw">Пароль</label><div style="display:flex;gap:8px"><input id="pw" type="password"><button type="button" id="eye" class="icon-only" aria-label="Показать пароль"></button></div>
+   <div id="err" class="sm" style="color:var(--red);min-height:1.2em" role="alert"></div>
+   <button class="pri" style="min-height:52px">Войти</button>
+   <p class="sm mute" style="margin:0">Нет доступа? Обратитесь к руководителю — он создаёт учётные записи и назначает должности.</p>
+  </form>
+  <details class="card" style="margin-top:16px;max-width:440px"><summary style="cursor:pointer;min-height:32px"><b>Тестовые учётные записи для жюри</b></summary>
+   <table class="sm" style="margin-top:8px">${USERS.filter(u=>u.active).map(u=>`<tr><td>${u.role}</td><td><code>${u.l}</code></td><td><code>${u.p}</code></td></tr>`).join('')}</table>
+   <p class="sm mute">Только для демо. Логин: три буквы должности, точка, фамилия. В рабочей версии пароли выдаёт руководитель, а проверяет их сервер.</p></details>
+  <p class="demo">Демо-версия. Коровы, номера и события сгенерированы для показа, это не данные заказчика.</p></div>`;
+  $('#eye').innerHTML=I('eye');$('#eye').onclick=()=>{const p=$('#pw');p.type=p.type==='password'?'text':'password'};
+  $('#lf').onsubmit=e=>{e.preventDefault();const now=Date.now();
+    if(lock>now){$('#err').textContent=`Слишком много попыток. Подождите ${Math.ceil((lock-now)/1000)} с.`;return}
+    const u=USERS.find(x=>x.l===$('#lg').value.trim().toLowerCase()&&x.p===$('#pw').value);
+    if(!u){fails++;if(fails>=5){lock=now+30000;fails=0}$('#err').textContent='Неверный логин или пароль.';$('#pw').value='';return}
+    if(!u.active){$('#err').textContent='Доступ отключён. Обратитесь к руководителю.';return}
+    fails=0;me=u;view=me.r==='boss'?'herd':'day';train=true;render();if(u.tmp)changePass()}}
+function changePass(){
+  $('#sheet').innerHTML=`<h2>Придумайте свой пароль</h2><p class="mute">Вы вошли по временному паролю от руководителя. Задайте новый — его будете знать только вы.</p>
+  <form id="cp" style="display:grid;gap:8px"><label for="np1">Новый пароль</label><input id="np1" type="password" autocomplete="new-password">
+  <label for="np2">Повторите пароль</label><input id="np2" type="password" autocomplete="new-password"><div id="cperr" class="sm" style="color:var(--red);min-height:1.2em" role="alert"></div>
+  <button class="pri">Сохранить пароль</button><p class="sm mute">Не короче 8 символов, хотя бы одна буква и одна цифра.</p></form>`;
+  $('#modal').classList.add('on');$('#modal').dataset.lock='1';
+  $('#cp').onsubmit=e=>{e.preventDefault();const a=$('#np1').value,b=$('#np2').value;
+    if(a.length<8||!/[a-zа-я]/i.test(a)||!/\d/.test(a))return $('#cperr').textContent='Пароль слишком простой: нужно 8+ символов, буквы и цифры.';
+    if(a!==b)return $('#cperr').textContent='Пароли не совпадают.';
+    me.p=a;me.tmp=false;delete $('#modal').dataset.lock;close();toast('Пароль сохранён')}}
+let fails=0,lock=0;
+
+function nav(){
+  const items=[['day','Мой день','home'],['search','Найти','search'],...(me.r==='boss'?[['herd','Стадо','chart'],['admin','Управление','users']]:[]),['out','Выйти','out']];
+  $('#nav').innerHTML=items.map(([k,t,i])=>`<button data-v="${k}" class="${view===k?'on':''}" ${view===k?'aria-current="page"':''}>${I(i,18)}${t}</button>`).join('');
+  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='out'){me=null;return login()}view=b.dataset.v;render()})}
+
+function render(){
+  $('#hdr').hidden=false;nav();netUI();
+  $('#fab').hidden=!(view==='cow'&&CAN[me.r].length);
+  ({day,search,herd,cow:passport,admin})[view]();window.scrollTo(0,0)}
+
+function hintBox(t){return train?`<div class="hint" style="margin-bottom:16px">${I('bulb')}<span class="grow" style="flex:1">${t}</span><button class="sm" data-hide style="min-height:34px">Понятно</button></div>`:''}
+function bindHint(){const h=app.querySelector('[data-hide]');if(h)h.onclick=()=>{train=false;render()}}
+
+function cowRow(c,extra){return `<div class="row click" data-c="${c.id}"><span class="tag">${c.inv}</span><div class="grow"><b>${esc(c.name)}</b> <span class="mute sm">${esc(c.group)}</span>${extra?`<div class="sm">${extra}</div>`:''}</div><span class="mute">›</span></div>`}
+function bindRows(){app.querySelectorAll('[data-c]').forEach(r=>r.onclick=()=>openCow(+r.dataset.c))}
+const byId=id=>cows.find(c=>c.id===id);
+function openCow(id){cur=byId(id);recent=[id,...recent.filter(x=>x!==id)].slice(0,6);filter='Всё';view='cow';render()}
+
+function day(){
+  const r=me.r,first=me.n.split(' ')[0];let tasks=[],alerts=[];
+  if(r==='vet'){tasks=cows.filter(sick).map(c=>[c,'Осмотр после лечения']);alerts=cows.filter(drop).map(c=>[c,'Удой упал на '+Math.round((1-c.yields[11]/c.yields[10])*100)+'% — проверить'])}
+  if(r==='zoo'||r==='ins'){tasks=cows.filter((c,i)=>i%7===1).map(c=>[c,'Пора осеменять: 60+ дней после отёла'])}
+  if(r==='zoo')alerts=cows.filter(c=>gaps(c).length).slice(0,5).map(c=>[c,'Неполная история: '+gaps(c).join(', ')]);
+  if(r==='buh'){tasks=allTips('buh').filter(x=>x.lv!=='info').map(x=>[x.c,x.t])}
+  if(r==='op')tasks=cows.filter(c=>c.group==='Родильное'||c.group==='Сухостой').slice(0,6).map(c=>[c,'Ожидается отёл']);
+  if(r==='brig')tasks=cows.filter((c,i)=>i%8===3).map(c=>[c,'Перевести в «Группа 2»']);
+  const ab=cows.filter(onAb);
+  app.innerHTML=`<div class="screen">${hintBox('Это ваш главный экран: здесь только ваши задачи на сегодня. Нажмите на корову, чтобы открыть паспорт.')}
+  <section class="hero">${SCENE}<h1>Доброе утро, ${esc(first)}</h1><p style="margin:6px 0 0;font-weight:500">${me.role} · суббота, 28 ноября 2026</p>
+  <div class="tiles"><div class="tile"><span class="mute sm">Задачи</span><b>${tasks.length}</b></div>
+  <div class="tile" style="background:var(--redbg)"><span class="sm">Тревоги</span><b>${alerts.length}</b></div>
+  ${r==='vet'?`<div class="tile" style="background:var(--ambbg)"><span class="sm">Молоко нельзя сдавать</span><b>${ab.length}</b></div>`:''}</div></section>
+  ${(()=>{const T=allTips(r);return `<div class="card" style="margin-bottom:16px;border-color:var(--tag)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h2>${I('bulb',22)} Советы системы для вас (${T.length})</h2><span class="mute sm">Система проверила удои, осеменения, отёлы и лечение по всему стаду</span></div>
+   <div class="list">${T.length?T.slice(0,tipsAll?99:5).map(x=>tipCard(x,true)).join(''):'<p class="mute">Сейчас советов нет — всё в порядке.</p>'}</div>
+   ${T.length>5?`<button id="more" style="margin-top:8px">${tipsAll?'Свернуть':'Показать все '+T.length}</button>`:''}</div>`})()}
+  <div class="grid g2">
+   <div class="card"><h2>Задачи на сегодня</h2><div class="list" id="tasks">${tasks.length?tasks.slice(0,6).map(([c,t])=>`<div class="row"><span class="tag">${c.inv}</span><div class="grow click" data-c="${c.id}"><b>${esc(c.name)}</b><div class="sm mute">${t}</div></div><button data-done>Готово</button></div>`).join('')+(tasks.length>6?`<div class="more">И ещё ${tasks.length-6} — откройте «Найти»</div>`:''):'<p class="mute">Задач нет.</p>'}</div></div>
+   <div class="card"><h2>Тревоги</h2><div class="list">${alerts.length?alerts.slice(0,6).map(([c,t])=>cowRow(c,`<span class="pill p-bad">${t}</span>`)).join(''):'<p class="mute">Тревог нет.</p>'}</div>
+   ${r==='vet'&&ab.length?`<h3 style="margin-top:14px">На антибиотиках</h3><div class="list">${ab.slice(0,5).map(c=>cowRow(c,`<span class="pill p-warn">Молоко не сдавать до ${fmt(c.ev.find(e=>e.ban).ban)}</span>`)).join('')}</div>`:''}</div>
+  </div></div>`;
+  bindRows();bindHint();
+  const mb=$('#more');if(mb)mb.onclick=()=>{tipsAll=!tipsAll;day()};
+  app.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{b.closest('.row').style.opacity=.4;b.innerHTML=I('check');b.disabled=true;toast('Задача отмечена')})}
+
+function search(){
+  app.innerHTML=`<div class="screen">${hintBox('Введите номер с ошейника или ИНЖ с бирки. На телефоне здесь будет кнопка сканирования бирки камерой.')}
+  <h1>Найти корову</h1><div style="display:flex;gap:8px;margin:16px 0"><input id="q" inputmode="numeric" placeholder="Номер с ошейника, ИНЖ или кличка" autofocus><button class="pri" id="scan">${I('scan')}Скан</button></div>
+  <div class="card"><h3 id="lt">${recent.length?'Недавние':'Все коровы'}</h3><div class="list" id="res"></div></div></div>`;
+  const show=()=>{const q=$('#q').value.trim().toLowerCase();const l=q?cows.filter(c=>c.inv.includes(q)||c.inzh.includes(q)||c.name.toLowerCase().includes(q)):(recent.length?recent.map(byId).filter(Boolean):cows.slice(0,12));
+    $('#lt').textContent=q?'Найдено: '+l.length:(recent.length?'Недавние':'Все коровы');$('#res').innerHTML=l.slice(0,30).map(c=>cowRow(c)).join('')||'<p class="mute">Ничего не найдено. Проверьте номер.</p>';bindRows()};
+  $('#q').oninput=show;show();bindHint();
+  $('#scan').onclick=()=>{const c=pick(cows);toast('Демо: бирка отсканирована — '+c.inv);setTimeout(()=>openCow(c.id),500)}}
+
+function spark(c){const y=c.yields,W=600,H=150,mx=Math.max(...y)+4,mn=Math.min(...y)-4;const p=y.map((v,i)=>[20+i*(W-40)/11,H-20-(v-mn)/(mx-mn)*(H-40)]);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline fill="none" stroke="var(--main)" stroke-width="3" points="${p.map(q=>q.join(',')).join(' ')}"/>${p.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${i===11?6:3}" fill="${i===11&&drop(c)?'var(--red)':'var(--main)'}"/>`).join('')}</svg>`}
+
+function passport(){
+  const c=cur,cats=['Всё','Происхождение','Воспроизводство','Здоровье','Перемещения','Выбытие'].filter(k=>k==='Всё'||!SEE[me.r]||SEE[me.r].includes(k));
+  const evs=c.ev.filter(e=>(!SEE[me.r]||SEE[me.r].includes(e.cat))&&(filter==='Всё'||e.cat===filter)).sort((a,b)=>b.d.localeCompare(a.d));
+  const g=gaps(c),ab=onAb(c);const col={Здоровье:'var(--red)',Воспроизводство:'var(--tag)',Перемещения:'var(--earth)',Выбытие:'var(--mute)',Происхождение:'var(--main)'};
+  app.innerHTML=`<div class="screen"><button id="back" style="margin-bottom:14px">${I('back')}Назад</button>
+  <div class="card phead"><span class="tag big">${c.inv}</span>
+   <div><h1>${esc(c.name)}</h1><div class="mute">ИНЖ ${c.inzh} · ${esc(c.breed)} · род. ${fmt(c.born)}</div>
+   <div class="chips" style="margin-top:8px">${sick(c)?'<span class="pill p-warn">На лечении</span>':'<span class="pill p-ok">Здорова</span>'}
+   ${ab?`<span class="pill p-bad">Молоко не сдавать до ${fmt(c.ev.find(e=>e.ban).ban)}</span>`:''}${drop(c)?'<span class="pill p-bad">Удой упал</span>':''}
+   ${g.length?`<span class="pill p-warn">Неполная история: ${g.join(', ')}</span>`:''}<span class="pill p-ok">${esc(c.group)}</span>${c.status?`<span class="pill p-bad">Выбыла: ${esc(c.status.toLowerCase())}</span>`:''}</div></div>
+   <div style="display:grid;gap:8px"><button id="pdf">${I('file')}Паспорт PDF</button>${me.r==='boss'||me.r==='zoo'?`<button id="edc">${I('edit')}Изменить данные</button>`:''}${me.r==='boss'?`<button id="delc" style="color:var(--red)">${I('trash')}Удалить корову</button>`:''}</div></div>
+  ${(()=>{const T=tips(c,me.r);return T.length?`<div class="card" style="margin-top:16px;border-color:var(--tag)"><h2>${I('bulb',22)} Совет для вас</h2><div class="list">${T.map(x=>tipCard(x,false)).join('')}</div></div>`:''})()}
+  <div class="grid g2" style="margin-top:16px">
+   <div class="card"><h2 style="margin-bottom:10px">История</h2><div class="tabs">${cats.map(k=>`<button class="${filter===k?'on':''}" data-f="${k}">${k}</button>`).join('')}</div>
+    <div class="tl" style="margin-top:12px">${evs.map(e=>`<div class="ev" style="--c:${col[e.cat]}"><div class="d">${fmt(e.d)} · ${esc(e.by)}${e.q?' · ⏳ ждёт отправки':''}</div><div>${esc(e.txt)}</div></div>`).join('')||'<p class="mute">Нет событий.</p>'}</div></div>
+   <div class="grid" style="align-content:start">
+    ${SEE[me.r]&&!SEE[me.r].includes('Здоровье')&&me.r!=='zoo'?'':`<div class="card"><h2>Удой за 12 месяцев, л/сут</h2><p class="mute sm">Последний: ${c.yields[11]} л · из доильной системы</p><div class="fig">${spark(c)}</div></div>`}
+    <div class="card"><h2>Происхождение</h2><table class="sm"><tr><td class="mute">Мать</td><td>${c.mother?`<span class="tag">${c.mother}</span>`:'<span class="pill p-warn">не указана</span>'}</td></tr><tr><td class="mute">Отец</td><td>${esc(c.father)}</td></tr><tr><td class="mute">Группа</td><td>${esc(c.group)}</td></tr></table></div>
+   </div></div></div>`;
+  $('#back').onclick=()=>{view=me.r==='boss'?'herd':'search';render()};
+  app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;passport()});
+  $('#pdf').onclick=pdf;const ed=$('#edc');if(ed)ed.onclick=()=>cowForm(c);const dl=$('#delc');if(dl)dl.onclick=()=>delCow(c)}
+
+function addEvent(){
+  const c=cur,opts=CAN[me.r];let type=opts[0],sel={};
+  const draw=()=>{const f={vet:`<label>Диагноз</label><div class="chips" data-k="dx">${DX.map((d,i)=>`<button data-v="${i}">${d}</button>`).join('')}</div><p class="mute sm">Препарат и срок запрета молока подставятся по шаблону лечения.</p>`,
+    vac:`<label>Вакцина</label><div class="chips" data-k="vx">${['Ящур','Бруцеллёз','Лептоспироз'].map((d,i)=>`<button data-v="${d}">${d}</button>`).join('')}</div><label class="sm"><input type="checkbox" id="mass" style="width:auto;min-height:auto"> Вся группа «${esc(c.group)}» (массово)</label>`,
+    ins:`<label>Бык</label><div class="chips" data-k="bull">${BULLS.map(b=>`<button data-v="${b}">${b}</button>`).join('')}</div><div id="kin"></div>`,
+    calv:`<label>Телёнок</label><div class="chips" data-k="calf">${['тёлочка','бычок','двойня'].map(b=>`<button data-v="${b}">${b}</button>`).join('')}</div>`,
+    disp:`<label>Причина выбытия</label><div class="chips" data-k="why">${['Продажа','Выбраковка','Падёж'].map(b=>`<button data-v="${b}">${b}</button>`).join('')}</div>${onAb(c)?`<div class="hint" style="background:var(--redbg)">${I('alert')}Корова на антибиотиках до ${fmt(c.ev.find(e=>e.ban).ban)}: продавать на мясо нельзя.</div>`:''}`,
+    mov:`<label>Куда</label><div class="chips" data-k="to">${GROUPS.filter(g=>g!==c.group).map(b=>`<button data-v="${b}">${b}</button>`).join('')}</div>`}[type];
+   $('#sheet').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2>Новое событие</h2><button id="x" class="icon-only" aria-label="Закрыть">${I('x')}</button></div>
+    <div class="hint" style="margin-bottom:12px">Корова <span class="tag">${c.inv}</span> <b>${esc(c.name)}</b>, ${esc(c.group)}. Верно?</div>
+    ${opts.length>1?`<div class="tabs" style="margin-bottom:12px">${opts.map(o=>`<button data-t="${o}" class="${o===type?'on':''}">${EVN[o]}</button>`).join('')}</div>`:''}
+    <div style="display:grid;gap:8px">${f}</div><button class="pri" id="save" style="width:100%;margin-top:16px;min-height:52px">Сохранить</button>
+    <p class="mute sm" style="margin-top:8px">Дата, время и автор (${esc(me.n)}) подставятся автоматически.</p>`;
+   $('#x').onclick=close;$('#sheet').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{type=b.dataset.t;sel={};draw()});
+   $('#sheet').querySelectorAll('.chips[data-k] button').forEach(b=>b.onclick=()=>{const k=b.parentNode.dataset.k;sel[k]=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+     if(k==='bull'){const rel=b.dataset.v===c.father||(c.mother&&cows.find(m=>m.inv===c.mother&&m.father===b.dataset.v));$('#kin').innerHTML=rel?'<div class="hint" style="background:var(--redbg)">'+I('alert')+'Этот бык — родственник коровы. Близкородственное скрещивание.</div>':''}});
+   $('#save').onclick=()=>{const k=Object.keys(sel)[0];if(!k)return toast('Выберите вариант');let e={d:today,by:me.n,t:type};
+     if(type==='vet'){const i=+sel.dx;e={...e,cat:'Здоровье',txt:DX[i]+', назначен '+DRUG[i]+' (шаблон)',drug:i<2?DRUG[i]:'',ban:i<2?D(-4):''}}
+     if(type==='vac')e={...e,cat:'Здоровье',txt:'Вакцинация: '+sel.vx};
+     if(type==='ins')e={...e,cat:'Воспроизводство',txt:'Осеменение, бык '+sel.bull};
+     if(type==='calv')e={...e,cat:'Воспроизводство',txt:'Отёл, '+sel.calf};
+     if(type==='disp'){if(sel.why==='Продажа'&&onAb(c))return toast('Продажа запрещена до конца срока ожидания');e={...e,cat:'Выбытие',txt:'Выбытие: '+sel.why.toLowerCase()};c.status=sel.why}
+     if(type==='mov'){e={...e,cat:'Перемещения',txt:'Перевод в «'+sel.to+'»'};c.group=sel.to}
+     const targets=type==='vac'&&$('#mass')?.checked?cows.filter(x=>x.group===c.group):[c];
+     const made=targets.map(t=>{const ev={...e,q:!online};t.ev.push(ev);if(!online)queue.push(ev);return[t,ev]});
+     last=made;close();
+          toast(targets.length>1?`Записано для ${targets.length} коров`:(online?'Сохранено':'Сохранено в телефоне, отправится при появлении сети'),true);render()}};
+  draw();$('#modal').classList.add('on')}
+function close(){$('#modal').classList.remove('on')}
+
+function pdf(){
+  const c=cur;$('#sheet').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2>Паспорт для печати</h2><button id="x" class="icon-only" aria-label="Закрыть">${I('x')}</button></div>
+  <div class="passport-print"><div style="display:flex;justify-content:space-between;gap:12px"><div><b style="font-size:20px">Паспорт животного</b><div>${esc(c.name)}, инв. № ${c.inv}</div><div>ИНЖ ${c.inzh}</div><div style="font-size:12px;color:#666">Сформирован ${fmt(today)} · BoviID</div></div><div id="qr"></div></div>
+  <table style="margin-top:10px;font-size:13px">${c.ev.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(e=>`<tr><td style="white-space:nowrap">${fmt(e.d)}</td><td>${esc(e.txt)}</td></tr>`).join('')}</table>
+  <p style="font-size:12px;color:#666">QR-код открывает актуальную историю в системе — так покупатель и ветинспектор проверяют, что документ настоящий.</p></div>
+  <button class="pri" id="dl" style="width:100%;margin-top:14px;min-height:52px">${I('download')}Скачать PDF</button><p class="sm mute" id="dlmsg" role="status"></p>`;
+  $('#x').onclick=close;$('#modal').classList.add('on');
+  $('#dl').onclick=async()=>{const m=$('#dlmsg'),b=$('#dl');b.disabled=true;m.textContent='Готовлю файл…';
+    try{const cv=await html2canvas($('.passport-print'),{scale:2,backgroundColor:'#ffffff'});const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+      const w=190,h=cv.height*w/cv.width;let y=0;const img=cv.toDataURL('image/jpeg',0.92);
+      doc.addImage(img,'JPEG',10,10-y,w,h);while(h-y>277){y+=277;doc.addPage();doc.addImage(img,'JPEG',10,10-y,w,h)}
+      doc.save(`pasport_${c.inv}_${translit(c.name)}.pdf`);m.textContent='Файл скачан: pasport_'+c.inv+'.pdf'}
+    catch(err){m.textContent='Не удалось скачать здесь: это окно запрещает загрузки. Откройте файл index.html на компьютере — там кнопка работает.'}
+    b.disabled=false};
+  try{new QRCode($('#qr'),{text:'https://boviid.example/p/'+c.inzh,width:96,height:96})}catch(e){$('#qr').textContent='QR'}}
+
+function herd(){
+  const by=GROUPS.map(g=>[g,cows.filter(c=>c.group===g).length]),mx=Math.max(...by.map(x=>x[1]));
+  const inc=cows.filter(c=>gaps(c).length),pc=complete();
+  app.innerHTML=`<div class="screen">${hintBox('Сводка по всему стаду. Нажмите на корову в любом списке, чтобы открыть её паспорт.')}
+  <section class="hero">${SCENE}<h1>Стадо: ${cows.length} голов, полнота данных ${pc}%</h1><p style="margin:6px 0 0;font-weight:500">Сводка на ${fmt(today)}</p>
+  <div class="tiles"><div class="tile"><span class="mute sm">Всего голов</span><b>${cows.length}</b></div>
+   <div class="tile"><span class="mute sm">На лечении</span><b>${cows.filter(sick).length}</b></div>
+   <div class="tile" style="background:var(--ambbg)"><span class="sm">Молоко нельзя сдавать</span><b>${cows.filter(onAb).length}</b></div>
+   <div class="tile" style="background:var(--redbg)"><span class="sm">Падение удоя</span><b>${cows.filter(drop).length}</b></div></div></section>
+  ${(()=>{const n=r=>allTips(r).length,dropN=cows.filter(c=>tips(c,'boss').some(x=>x.t.startsWith('Удой'))).length;
+   const L=[[dropN,'коров с падением удоя больше 20%','ветврачу уже отправлено предупреждение'],[allTips('zoo').filter(x=>x.t==='Пора осеменять').length,'коров пора осеменять','каждый пропущенный цикл — около 21 дня без стельности и потеря молока'],[allTips('op').filter(x=>x.t==='Отёл просрочен').length,'отёлов просрочено по расчёту','скорее всего, отёл не записали — проверить с родильным отделением'],[cows.filter(c=>gaps(c).length).length,'коров с неполной историей','зоотехник получил список, что дополнить']].filter(x=>x[0]);
+   return `<div class="card" style="margin-bottom:16px;border-color:var(--tag)"><h2>${I('bulb',22)} Советы руководителю</h2><div class="list">${L.map(([k,t,w])=>`<div class="row"><b style="font-size:24px;min-width:2.2em;text-align:right">${k}</b><div class="grow">${t}<div class="sm mute">${w}</div></div></div>`).join('')}</div><p class="sm mute" style="margin-top:8px">Советов сейчас у сотрудников: ветврач ${n('vet')}, зоотехник ${n('zoo')}, осеменатор ${n('ins')}, родильное ${n('op')}, бригадир ${n('brig')}.</p></div>`})()}
+  <div class="grid g2"><div class="card"><h2 style="margin-bottom:12px">Головы по группам</h2>${by.map(([g,n])=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between" class="sm"><span>${g}</span><b>${n}</b></div><div class="bar"><i style="width:${n/mx*100}%"></i></div></div>`).join('')}</div>
+   <div class="card"><h2>Индекс полноты данных: ${pc}%</h2><div class="bar" style="margin:10px 0 14px;height:14px"><i style="width:${pc}%;background:var(--tag)"></i></div>
+   <h3>Неполная история (${inc.length})</h3><div class="list">${inc.slice(0,8).map(c=>cowRow(c,`<span class="pill p-warn">${gaps(c).join(', ')}</span>`)).join('')}</div></div></div></div>`;
+  bindRows();bindHint()}
+
+
+/* ---------- управление (только руководитель): сотрудники и реестр коров ---------- */
+let adminTab='staff';
+function sheetHead(t){return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2>${t}</h2><button id="x" class="icon-only" aria-label="Закрыть">${I('x')}</button></div>`}
+function openSheet(html){$('#sheet').innerHTML=html;$('#modal').classList.add('on');const x=$('#x');if(x)x.onclick=close}
+function admin(){
+  const tabs=[['staff','Сотрудники'],['cows','Реестр коров']];
+  app.innerHTML=`<div class="screen"><h1>Управление</h1><p class="mute">Здесь руководитель меняет обе базы: сотрудников и реестр животных.</p>
+  <div class="tabs" style="margin:16px 0">${tabs.map(([k,t])=>`<button data-at="${k}" class="${adminTab===k?'on':''}">${t}</button>`).join('')}</div><div id="ap"></div></div>`;
+  app.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{adminTab=b.dataset.at;admin()});
+  adminTab==='staff'?staffPanel():cowsPanel()}
+
+function staffPanel(){
+  $('#ap').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><h2>Сотрудники (${USERS.length})</h2><button class="pri" id="addu">${I('plus')}Добавить сотрудника</button></div>
+  <div class="list" style="margin-top:8px">${USERS.map((u,i)=>`<div class="row" style="flex-wrap:wrap"><div class="grow" style="min-width:200px"><b>${esc(u.n)}</b> <span class="pill ${u.active?'p-ok':'p-bad'}">${u.active?'Доступ есть':'Отключён'}</span>${u.tmp?' <span class="pill p-warn">Ждёт смены пароля</span>':''}<div class="sm mute">${u.role}, логин <code>${u.l}</code></div></div>
+   ${u===me?'<span class="sm mute">Это вы</span>':`<button data-rp="${i}">${I('key')}Сбросить пароль</button><button data-ac="${i}">${u.active?'Отключить':'Включить'}</button><button data-du="${i}" class="icon-only" aria-label="Удалить ${esc(u.n)}" style="color:var(--red)">${I('trash')}</button>`}</div>`).join('')}</div></div>`;
+  $('#addu').onclick=userForm;
+  $('#ap').querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{const u=USERS[+b.dataset.rp];u.p=tempPass();u.tmp=true;showPass(u,'Пароль сброшен');staffPanel()});
+  $('#ap').querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{const u=USERS[+b.dataset.ac];u.active=!u.active;toast(u.active?`Доступ для ${u.n} включён`:`Доступ для ${u.n} отключён. Его записи остаются в истории.`);staffPanel()});
+  $('#ap').querySelectorAll('[data-du]').forEach(b=>b.onclick=()=>{const u=USERS[+b.dataset.du];
+    openSheet(sheetHead('Удалить сотрудника?')+`<p>Учётная запись <b>${esc(u.n)}</b> (<code>${u.l}</code>) будет удалена. Записи, которые сотрудник вносил, останутся в истории коров.</p><p class="sm mute">Если человек просто ушёл, лучше отключить доступ — так его можно вернуть.</p><div style="display:flex;gap:8px;margin-top:12px"><button id="no" style="flex:1">Оставить</button><button id="yes" class="pri" style="flex:1;background:var(--red)">Удалить сотрудника</button></div>`);
+    $('#no').onclick=close;$('#yes').onclick=()=>{USERS.splice(USERS.indexOf(u),1);close();toast('Сотрудник удалён');staffPanel()}})}
+
+function userForm(){
+  openSheet(sheetHead('Новый сотрудник')+`<form id="uf" style="display:grid;gap:8px">
+   <label for="ufn">Фамилия и имя</label><input id="ufn" placeholder="Например, Жанна Серикова" autocomplete="off">
+   <label for="ufr">Должность</label><select id="ufr">${Object.entries(ROLES).map(([k,[c,t]])=>`<option value="${k}">${t}</option>`).join('')}</select>
+   <div class="hint">Логин будет: <code id="ufl">—</code></div><div id="uferr" class="sm" style="color:var(--red);min-height:1.2em" role="alert"></div>
+   <button class="pri">Создать и выдать пароль</button></form>`);
+  const upd=()=>{const n=$('#ufn').value.trim();$('#ufl').textContent=n?makeLogin($('#ufr').value,n):'—'};
+  $('#ufn').oninput=upd;$('#ufr').onchange=upd;
+  $('#uf').onsubmit=e=>{e.preventDefault();const n=$('#ufn').value.trim(),r=$('#ufr').value;
+    if(n.split(/\s+/).length<2)return $('#uferr').textContent='Введите фамилию и имя.';
+    if(!translit(n.split(/\s+/).pop()))return $('#uferr').textContent='Не получилось составить логин из фамилии — проверьте написание.';
+    const u={n,r,role:ROLES[r][1],l:makeLogin(r,n),p:tempPass(),active:true,tmp:true};USERS.push(u);showPass(u,'Сотрудник создан');staffPanel()}}
+
+function showPass(u,title){
+  openSheet(sheetHead(title)+`<p><b>${esc(u.n)}</b>, ${u.role}</p><table class="sm"><tr><td class="mute">Логин</td><td><code>${u.l}</code></td></tr><tr><td class="mute">Временный пароль</td><td><code style="font-size:18px">${u.p}</code></td></tr></table>
+  <div class="hint" style="margin-top:12px">${I('alert')}Пароль показывается один раз. Передайте его сотруднику лично — при первом входе он придумает свой.</div>
+  <button id="cpy" style="width:100%;margin-top:12px">Скопировать логин и пароль</button><button class="pri" id="ok" style="width:100%;margin-top:8px">Готово</button>`);
+  $('#ok').onclick=close;$('#cpy').onclick=async()=>{try{await navigator.clipboard.writeText(`Логин: ${u.l}\nПароль: ${u.p}`);toast('Скопировано')}catch(e){toast('Не удалось скопировать — перепишите вручную')}}}
+
+let cowQ='';
+function cowsPanel(){
+  const q=cowQ.toLowerCase(),L=cows.filter(c=>!q||c.inv.includes(q)||c.inzh.includes(q)||c.name.toLowerCase().includes(q));
+  $('#ap').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><h2>Реестр коров (${cows.length})</h2><button class="pri" id="addc">${I('plus')}Добавить корову</button></div>
+  <input id="cq" style="margin:12px 0" placeholder="Номер, ИНЖ или кличка" value="${esc(cowQ)}">
+  <div class="list">${L.slice(0,40).map(c=>`<div class="row"><span class="tag">${c.inv}</span><div class="grow click" data-c="${c.id}"><b>${esc(c.name)}</b> <span class="sm mute">${esc(c.group)}</span><div class="sm mute">ИНЖ ${c.inzh}</div></div><button data-ec="${c.id}" class="icon-only" aria-label="Изменить ${esc(c.name)}">${I('edit')}</button><button data-dc="${c.id}" class="icon-only" aria-label="Удалить ${esc(c.name)}" style="color:var(--red)">${I('trash')}</button></div>`).join('')||'<p class="mute">Ничего не найдено. Проверьте номер или добавьте корову.</p>'}</div>
+  ${L.length>40?`<div class="more">Показаны первые 40 из ${L.length}. Уточните поиск.</div>`:''}</div>`;
+  $('#addc').onclick=()=>cowForm(null);
+  $('#cq').oninput=e=>{cowQ=e.target.value;const p=e.target.selectionStart;cowsPanel();const n=$('#cq');n.focus();n.setSelectionRange(p,p)};
+  bindRows();
+  $('#ap').querySelectorAll('[data-ec]').forEach(b=>b.onclick=()=>cowForm(byId(+b.dataset.ec)));
+  $('#ap').querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>delCow(byId(+b.dataset.dc)))}
+
+function cowForm(c){
+  const v=c||{inv:'',inzh:'',name:'',breed:'Голштинская',group:GROUPS[0],born:today};
+  openSheet(sheetHead(c?'Изменить данные коровы':'Новая корова')+`<form id="cf" style="display:grid;gap:8px">
+   <label for="cfi">Номер на ошейнике</label><input id="cfi" inputmode="numeric" value="${esc(v.inv)}">
+   <label for="cfz">ИНЖ (12 цифр, с бирки)</label><input id="cfz" inputmode="numeric" maxlength="12" value="${esc(v.inzh)}">
+   <label for="cfn">Кличка</label><input id="cfn" value="${esc(v.name)}">
+   <label for="cfb">Порода</label><select id="cfb">${['Голштинская','Симментальская','Чёрно-пёстрая','Казахская белоголовая'].map(b=>`<option ${b===v.breed?'selected':''}>${b}</option>`).join('')}</select>
+   <label for="cfg">Группа</label><select id="cfg">${GROUPS.map(g=>`<option ${g===v.group?'selected':''}>${g}</option>`).join('')}</select>
+   <label for="cfd">Дата рождения</label><input id="cfd" type="date" max="${today}" value="${v.born}">
+   <div id="cferr" class="sm" style="color:var(--red);min-height:1.2em" role="alert"></div>
+   <button class="pri">${c?'Сохранить изменения':'Добавить корову'}</button></form>`);
+  $('#cf').onsubmit=e=>{e.preventDefault();const inv=$('#cfi').value.trim(),inzh=$('#cfz').value.trim(),err=t=>$('#cferr').textContent=t;
+    if(!/^\d{3,6}$/.test(inv))return err('Номер на ошейнике — от 3 до 6 цифр.');
+    if(!/^\d{12}$/.test(inzh))return err('ИНЖ — ровно 12 цифр, как на ушной бирке.');
+    if(cows.some(x=>x!==c&&x.inv===inv))return err(`Номер ${inv} уже занят другой коровой.`);
+    if(cows.some(x=>x!==c&&x.inzh===inzh))return err('Корова с таким ИНЖ уже есть в реестре.');
+    if(!$('#cfn').value.trim())return err('Введите кличку.');
+    const data={inv,inzh,name:$('#cfn').value.trim(),breed:$('#cfb').value,group:$('#cfg').value,born:$('#cfd').value||today};
+    if(c){Object.assign(c,data);c.ev.push({t:'note',cat:'Происхождение',d:today,txt:'Данные в реестре изменены',by:me.n});close();toast('Изменения сохранены');render()}
+    else{const n={id:Math.max(...cows.map(x=>x.id))+1,...data,mother:'',father:'',ev:[{t:'birth',cat:'Происхождение',d:data.born,txt:'Добавлена в реестр',by:me.n}],yields:Array(12).fill(0)};
+      cows.push(n);close();toast(`Корова ${inv} добавлена`);render()}}}
+
+function delCow(c){
+  openSheet(sheetHead('Удалить корову?')+`<p>Корова <span class="tag">${c.inv}</span> <b>${esc(c.name)}</b> и вся её история (${c.ev.length} записей) будут удалены из реестра.</p>
+  <p class="sm mute">Если корову продали, выбраковали или она пала — лучше оформить «Выбытие»: история сохранится для ветконтроля.</p>
+  <label for="dcc" style="display:block;margin-top:8px">Для подтверждения введите номер коровы</label><input id="dcc" inputmode="numeric">
+  <div style="display:flex;gap:8px;margin-top:12px"><button id="no" style="flex:1">Оставить</button><button id="yes" class="pri" style="flex:1;background:var(--red)" disabled>Удалить корову</button></div>`);
+  $('#dcc').oninput=e=>$('#yes').disabled=e.target.value.trim()!==c.inv;
+  $('#no').onclick=close;$('#yes').onclick=()=>{cows.splice(cows.indexOf(c),1);recent=recent.filter(i=>i!==c.id);close();toast(`Корова ${c.inv} удалена`);if(view==='cow'){view='admin';adminTab='cows'}render()}}
+
+function tgView(){
+  app.innerHTML=`<div class="screen"><h1>Уведомления в Telegram</h1><p class="mute">Так выглядит лента бота фермы. Сотрудник один раз подключает бота кнопкой в профиле — дальше сообщения приходят сами.</p>
+  <div class="card" style="max-width:560px;margin-top:16px">${(tgLog.length?tgLog:[{t:'Внесите событие в паспорте коровы — сообщение появится здесь.',at:''}]).map(m=>`<div class="tg"><b>${I('send',16)} BoviID бот</b> <span class="mute sm">${m.at}</span><div>${esc(m.t)}</div></div>`).join('')}
+  <div class="tg"><b>${I('send',16)} BoviID бот</b><div>Итоги дня: на лечении ${cows.filter(sick).length}, тревог по удою ${cows.filter(drop).length}, полнота данных ${complete()}%.</div></div></div></div>`}
+
+/* ---------- события ---------- */
+$('#fab').innerHTML=I('plus')+'Событие';$('#fab').onclick=addEvent;
+$('#modal').onclick=e=>{if(e.target.id==='modal'&&!$('#modal').dataset.lock)close()};
+$('#undo').onclick=()=>{if(!last)return;last.forEach(([t,ev])=>{t.ev=t.ev.filter(x=>x!==ev);queue=queue.filter(x=>x!==ev)});last=null;$('#toast').classList.remove('on');toast('Запись отменена');render()};
+$('#netBtn').onclick=()=>{online=!online;if(online&&queue.length){netUI();const n=queue.length;setTimeout(()=>{queue.forEach(e=>delete e.q);queue=[];tg(`Синхронизировано ${n} записей, сделанных без сети`);toast(`Связь есть: отправлено ${n} записей`);render()},1200)}else render()};
+login();
+}
+</script>
+</body>
+</html>

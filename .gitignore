@@ -1,0 +1,22 @@
+# Секреты: ключи Supabase и пароли — никогда не в git
+.env
+.env.*
+!.env.example
+
+# Установленные библиотеки Node.js (ставятся командой npm install)
+node_modules/
+
+# Служебные файлы сборки и инструментов
+dist/
+.vercel/
+.supabase/
+supabase/.temp/
+
+# Логи и мусор систем
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Временные файлы Excel (появляются, пока файл открыт)
+~$*.xlsx
