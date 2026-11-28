@@ -24,7 +24,8 @@ await db.exec(`
 `);
 
 // ---------- 2. Схема ----------
-await db.exec(readFileSync(new URL('../supabase/01_schema.sql', import.meta.url), 'utf8'));
+for (const f of ['01_schema.sql', '02_app.sql'])
+  await db.exec(readFileSync(new URL(`../supabase/${f}`, import.meta.url), 'utf8'));
 
 // ---------- 3. Сотрудники ----------
 const staff = {};
@@ -208,6 +209,13 @@ await check('Справочники меняет только руководит
 await check('Удой вносит только зоотехник (загрузка файла)', async () =>
   await fails(() => as('vet.saparova', `insert into herd.milk_records (animal_id, record_date, yield_kg) values ($1, current_date, 30)`, [cow])) &&
   (await as('zoo.kasymov', `insert into herd.milk_records (animal_id, record_date, yield_kg) values ($1, current_date, 30) returning id`, [cow])).rows.length === 1);
+
+await check('Советы и сводка стада считаются без ошибок; сводка закрыта для ветврача', async () => {
+  const tips = (await as('ruk.ibraeva', `select count(*) n from herd.tips('{}')`)).rows[0].n >= 0;
+  const sum = (await as('zoo.kasymov', `select herd.herd_summary() s`)).rows[0].s;
+  const vet = (await as('vet.saparova', `select herd.herd_summary() s`)).rows[0].s;
+  return tips && sum && sum.in_herd >= 1 && vet === null;
+});
 
 // ---------- 5. Итог ----------
 for (const [mark, name] of results) console.log(`${mark} ${name}`);

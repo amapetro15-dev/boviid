@@ -2,10 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "first-login",
+      "name": "app",
       "runtimeExecutable": "C:/Program Files/nodejs/node.exe",
-      "runtimeArgs": ["scripts/first-login.mjs"],
-      "port": 5174
+      "runtimeArgs": [
+        "scripts/dev.mjs"
+      ],
+      "port": 5173
     }
   ]
 }

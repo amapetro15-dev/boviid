@@ -12,8 +12,10 @@
     "import": "node scripts/import-excel.mjs",
     "db:counts": "node scripts/db-counts.mjs",
     "deploy:functions": "node scripts/deploy-functions.mjs",
-    "first-login": "node scripts/first-login.mjs",
-    "demo:passwords": "node scripts/demo-passwords.mjs"
+    "demo:passwords": "node scripts/demo-passwords.mjs",
+    "assets": "node scripts/prepare-assets.mjs",
+    "dev": "node scripts/prepare-assets.mjs && node scripts/dev.mjs",
+    "check:roles": "node scripts/check-roles.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
@@ -22,6 +24,8 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.1"
+    "@electric-sql/pglite": "^0.6.1",
+    "@fontsource/fira-sans": "^5.3.0",
+    "@phosphor-icons/core": "^2.1.1"
   }
 }

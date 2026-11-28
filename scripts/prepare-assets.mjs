@@ -1,0 +1,51 @@
+// Подготовка файлов сайта из установленных библиотек (без интернета во время работы сайта):
+//   app/vendor/supabase.js   — библиотека Supabase для браузера
+//   app/fonts/*.woff2        — шрифт Fira Sans (кириллица и латиница, 400–700)
+//   app/js/icons.js          — нужные иконки Phosphor (одно семейство, контурные)
+// Запуск: npm run assets (выполняется сам перед npm run dev и npm run build)
+
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+const root = new URL('../', import.meta.url);
+const nm = p => new URL(`node_modules/${p}`, root);
+const app = p => new URL(`app/${p}`, root);
+
+mkdirSync(app('vendor'), { recursive: true });
+copyFileSync(nm('@supabase/supabase-js/dist/umd/supabase.js'), app('vendor/supabase.js'));
+
+mkdirSync(app('fonts'), { recursive: true });
+for (const sub of ['cyrillic', 'latin'])
+  for (const w of [400, 500, 600, 700])
+    copyFileSync(nm(`@fontsource/fira-sans/files/fira-sans-${sub}-${w}-normal.woff2`), app(`fonts/fira-sans-${sub}-${w}.woff2`));
+
+// Иконки: имя в приложении → имя в Phosphor
+const ICONS = {
+  day: 'house', search: 'magnifying-glass', record: 'plus-circle', herd: 'cow', profile: 'user-circle',
+  scan: 'barcode', warning: 'warning', alarm: 'warning-circle', ok: 'check-circle', info: 'info', close: 'x',
+  back: 'caret-left', next: 'caret-right', down: 'caret-down', pdf: 'file-pdf', print: 'printer',
+  vaccination: 'syringe', treatment: 'pill', disease: 'first-aid-kit', calving: 'baby', insemination: 'dna',
+  pregnancy: 'heartbeat', vet_test: 'test-tube', movement: 'arrows-left-right', disposal: 'sign-out', note: 'note-pencil',
+  eye: 'eye', eyeOff: 'eye-slash', online: 'wifi-high', offline: 'wifi-slash', sync: 'arrows-clockwise',
+  users: 'users', list: 'list', settings: 'gear', moon: 'moon', sun: 'sun', theme: 'circle-half', help: 'question',
+  trash: 'trash', edit: 'pencil-simple', key: 'key', lock: 'lock', block: 'prohibit', chart: 'chart-bar', milk: 'drop',
+  calendar: 'calendar', clock: 'clock', filter: 'funnel', tag: 'tag', vet: 'stethoscope', userPlus: 'user-plus',
+  undo: 'arrow-counter-clockwise', learn: 'graduation-cap', tip: 'lightbulb', logout: 'sign-out', dict: 'clipboard-text',
+};
+const lines = Object.entries(ICONS).map(([name, file]) => {
+  const svg = readFileSync(nm(`@phosphor-icons/core/assets/regular/${file}.svg`), 'utf8');
+  const inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+  return `  ${JSON.stringify(name)}: ${JSON.stringify(inner)},`;
+});
+writeFileSync(app('js/icons.js'),
+`// Иконки Phosphor (regular), MIT. Файл создаётся скриптом scripts/prepare-assets.mjs — не править вручную.
+export const ICONS = {
+${lines.join('\n')}
+};
+
+// SVG-иконка. label — если иконка что-то значит сама по себе (без подписи рядом)
+export function icon(name, { size = 24, label } = {}) {
+  const a11y = label ? \`role="img" aria-label="\${label}"\` : 'aria-hidden="true"';
+  return \`<svg class="icon" width="\${size}" height="\${size}" viewBox="0 0 256 256" fill="currentColor" \${a11y} focusable="false">\${ICONS[name] ?? ''}</svg>\`;
+}
+`);
+console.log(`Готово: supabase.js, 8 файлов шрифта, ${lines.length} иконок`);

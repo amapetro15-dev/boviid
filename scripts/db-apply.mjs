@@ -1,13 +1,16 @@
-// Применить схему базы (supabase/01_schema.sql) к проекту Supabase.
+// Применить схему базы (все файлы supabase/NN_*.sql по порядку) к проекту Supabase.
 // Запуск:  npm run db:apply
 // Способ 1: прямое подключение (SUPABASE_DB_URL с паролем базы).
 // Способ 2, если пароля нет или он не подходит: через Management API по токену SUPABASE_ACCESS_TOKEN.
 // Можно запускать повторно: уже созданное не ломается, справочники не дублируются.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { connectDb, requireEnv } from './lib/env.mjs';
 
-const sql = readFileSync(new URL('../supabase/01_schema.sql', import.meta.url), 'utf8');
+const dir = new URL('../supabase/', import.meta.url);
+const files = readdirSync(dir).filter(f => /^\d+_.*\.sql$/.test(f)).sort();
+const sql = files.map(f => readFileSync(new URL(f, dir), 'utf8')).join('\n');
+console.log(`Файлы: ${files.join(', ')}`);
 
 const db = await connectDb({ optional: true });
 if (db) {
