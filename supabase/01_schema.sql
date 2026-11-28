@@ -299,6 +299,15 @@ language sql stable security definer set search_path = '' as $$
   end
 $$;
 
+-- Список видимых мне типов событий. Правило доступа сравнивает тип строки с этим списком —
+-- список считается один раз на запрос, а не для каждой из десятков тысяч строк.
+create or replace function herd.visible_event_types() returns text[]
+language sql stable security definer set search_path = '' as $$
+  select array(select t from unnest(array['insemination','pregnancy_check','calving','disease','treatment',
+                 'vaccination','vet_test','movement','disposal','note']) as t
+               where herd.can_see_event(t))
+$$;
+
 -- ---------------------------------------------------------------------
 -- 4. АВТОМАТИКА
 -- ---------------------------------------------------------------------
@@ -444,81 +453,82 @@ alter table herd.audit_log     enable row level security;
 -- Создание учётных записей и пароли — только через серверную функцию admin-users.
 drop policy if exists emp_select on staff.employees;
 create policy emp_select on staff.employees for select to authenticated
-  using (id = auth.uid() or staff.is_manager());
+  using (id = (select auth.uid()) or (select staff.is_manager()));
 drop policy if exists emp_update on staff.employees;
 create policy emp_update on staff.employees for update to authenticated
-  using (staff.is_manager()) with check (staff.is_manager());
+  using ((select staff.is_manager())) with check ((select staff.is_manager()));
 drop policy if exists emp_delete on staff.employees;
 create policy emp_delete on staff.employees for delete to authenticated
-  using (staff.is_manager() and id <> auth.uid());
+  using ((select staff.is_manager()) and id <> (select auth.uid()));
 
+-- Функции прав обёрнуты в (select …): база вычисляет их один раз на запрос, а не на каждую строку.
 -- Справочники: видят все; группы, препараты, диагнозы, мероприятия ведёт руководитель
 do $$ declare t text; begin
   foreach t in array array['groups','drugs','diagnoses','procedures'] loop
     execute format('drop policy if exists %1$s_select on herd.%1$s', t);
     execute format('create policy %1$s_select on herd.%1$s for select to authenticated
-                    using (staff.is_active())', t);
+                    using ((select staff.is_active()))', t);
     execute format('drop policy if exists %1$s_write on herd.%1$s', t);
     execute format('create policy %1$s_write on herd.%1$s for all to authenticated
-                    using (staff.is_manager()) with check (staff.is_manager())', t);
+                    using ((select staff.is_manager())) with check ((select staff.is_manager()))', t);
   end loop;
 end $$;
 
 -- Быки: видят все, ведёт зоотехник (и руководитель)
 drop policy if exists bull_select on herd.bulls;
-create policy bull_select on herd.bulls for select to authenticated using (staff.is_active());
+create policy bull_select on herd.bulls for select to authenticated using ((select staff.is_active()));
 drop policy if exists bull_write on herd.bulls;
 create policy bull_write on herd.bulls for all to authenticated
-  using (staff.has_role('zoo')) with check (staff.has_role('zoo'));
+  using ((select staff.has_role('zoo'))) with check ((select staff.has_role('zoo')));
 
 -- Животные: видят все сотрудники; добавляет и правит зоотехник; удаляет только руководитель
 drop policy if exists ani_select on herd.animals;
-create policy ani_select on herd.animals for select to authenticated using (staff.is_active());
+create policy ani_select on herd.animals for select to authenticated using ((select staff.is_active()));
 drop policy if exists ani_insert on herd.animals;
-create policy ani_insert on herd.animals for insert to authenticated with check (staff.has_role('zoo'));
+create policy ani_insert on herd.animals for insert to authenticated with check ((select staff.has_role('zoo')));
 drop policy if exists ani_update on herd.animals;
 create policy ani_update on herd.animals for update to authenticated
-  using (staff.has_role('zoo')) with check (staff.has_role('zoo'));
+  using ((select staff.has_role('zoo'))) with check ((select staff.has_role('zoo')));
 drop policy if exists ani_delete on herd.animals;
-create policy ani_delete on herd.animals for delete to authenticated using (staff.is_manager());
+create policy ani_delete on herd.animals for delete to authenticated using ((select staff.is_manager()));
 
 -- События: каждый видит события своей части работы; вносит только своя должность;
 -- автор может отменить свою запись в течение 10 минут; руководитель — любую
 drop policy if exists ev_select on herd.events;
-create policy ev_select on herd.events for select to authenticated using (herd.can_see_event(type));
+create policy ev_select on herd.events for select to authenticated using (type = any ((select herd.visible_event_types())::text[]));
 drop policy if exists ev_insert on herd.events;
 create policy ev_insert on herd.events for insert to authenticated
-  with check (herd.can_write_event(type) and created_by = auth.uid() and source = 'app');
+  with check (herd.can_write_event(type) and created_by = (select auth.uid()) and source = 'app');
 drop policy if exists ev_update on herd.events;
 create policy ev_update on herd.events for update to authenticated
-  using (staff.is_manager()) with check (staff.is_manager());
+  using ((select staff.is_manager())) with check ((select staff.is_manager()));
 drop policy if exists ev_delete on herd.events;
 create policy ev_delete on herd.events for delete to authenticated
-  using (staff.is_manager()
-         or (created_by = auth.uid() and created_at > now() - interval '10 minutes'));
+  using ((select staff.is_manager())
+         or (created_by = (select auth.uid()) and created_at > now() - interval '10 minutes'));
 
 -- Удои и их загрузки: видят все; загружает зоотехник
 drop policy if exists milk_select on herd.milk_records;
-create policy milk_select on herd.milk_records for select to authenticated using (staff.is_active());
+create policy milk_select on herd.milk_records for select to authenticated using ((select staff.is_active()));
 drop policy if exists milk_write on herd.milk_records;
 create policy milk_write on herd.milk_records for all to authenticated
-  using (staff.has_role('zoo')) with check (staff.has_role('zoo'));
+  using ((select staff.has_role('zoo'))) with check ((select staff.has_role('zoo')));
 drop policy if exists upl_select on herd.milk_uploads;
-create policy upl_select on herd.milk_uploads for select to authenticated using (staff.is_active());
+create policy upl_select on herd.milk_uploads for select to authenticated using ((select staff.is_active()));
 drop policy if exists upl_write on herd.milk_uploads;
 create policy upl_write on herd.milk_uploads for all to authenticated
-  using (staff.has_role('zoo')) with check (staff.has_role('zoo'));
+  using ((select staff.has_role('zoo'))) with check ((select staff.has_role('zoo')));
 
 -- Отчёт импорта: видят и закрывают зоотехник и ветврач (и руководитель)
 drop policy if exists iss_select on herd.import_issues;
-create policy iss_select on herd.import_issues for select to authenticated using (staff.has_role('zoo','vet'));
+create policy iss_select on herd.import_issues for select to authenticated using ((select staff.has_role('zoo','vet')));
 drop policy if exists iss_update on herd.import_issues;
 create policy iss_update on herd.import_issues for update to authenticated
-  using (staff.has_role('zoo','vet')) with check (staff.has_role('zoo','vet'));
+  using ((select staff.has_role('zoo','vet'))) with check ((select staff.has_role('zoo','vet')));
 
 -- Журнал изменений: читает только руководитель, писать вручную нельзя никому
 drop policy if exists audit_select on herd.audit_log;
-create policy audit_select on herd.audit_log for select to authenticated using (staff.is_manager());
+create policy audit_select on herd.audit_log for select to authenticated using ((select staff.is_manager()));
 
 -- ---------------------------------------------------------------------
 -- 6. ДОСТУП ДЛЯ САЙТА (права всё равно ограничены правилами RLS выше)
