@@ -1,6 +1,8 @@
 // Серверная функция управления сотрудниками (Supabase Edge Function).
-// Только руководитель (ruk) может: создать сотрудника, сбросить пароль, отключить/включить доступ, удалить.
+// Только руководитель (ruk) может: создать сотрудника, сбросить пароль, отключить/включить доступ,
+// изменить должность, удалить. Себя отключить или удалить нельзя.
 // Пароли видит только сам сотрудник; руководитель получает временный пароль один раз при создании/сбросе.
+// Удалённый сотрудник войти не может, но его имя остаётся в истории записей.
 //
 // Развернуть: supabase functions deploy admin-users
 // Вызов с сайта: supabase.functions.invoke('admin-users', { body: { action: 'create', ... } })
@@ -48,9 +50,24 @@ Deno.serve(async (req) => {
   });
   const { data: role } = await asCaller.rpc("my_role");
   if (role !== "ruk") return reply({ error: "Только руководитель может управлять сотрудниками." }, 403);
+  const { data: me } = await asCaller.auth.getUser();
 
   const admin = createClient(URL, SERVICE, { db: { schema: "staff" } });
   const body = await req.json().catch(() => ({}));
+
+  // Дополнительные должности (если человек совмещает): только известные, без основной
+  const extraRoles = (main: string) =>
+    Array.isArray(body.extra_roles)
+      ? [...new Set(body.extra_roles.filter((x: string) => ROLES.includes(x as Role) && x !== main))]
+      : undefined;
+
+  // Действия над другим сотрудником: он должен существовать и не быть удалённым
+  if (["reset_password", "set_active", "update", "delete"].includes(body.action)) {
+    const { data: target } = await admin.from("employees").select("id, deleted_at").eq("id", body.id ?? "").maybeSingle();
+    if (!target || target.deleted_at) return reply({ error: "Сотрудник не найден." }, 404);
+    if (["set_active", "delete"].includes(body.action) && body.id === me.user?.id && body.active !== true)
+      return reply({ error: "Нельзя отключить или удалить самого себя." }, 400);
+  }
 
   try {
     switch (body.action) {
@@ -75,7 +92,8 @@ Deno.serve(async (req) => {
         });
         if (error) throw error;
         const { error: e2 } = await admin.from("employees").insert({
-          id: u.user.id, login, full_name: fullName, role: r, must_change_password: true,
+          id: u.user.id, login, full_name: fullName, role: r, extra_roles: extraRoles(r) ?? [],
+          must_change_password: true,
         });
         if (e2) { await admin.auth.admin.deleteUser(u.user.id); throw e2; }
         return reply({ login, temp_password: password });
@@ -101,18 +119,31 @@ Deno.serve(async (req) => {
         return reply({ ok: true });
       }
 
-      // Изменить ФИО или должность (логин меняется под новую должность)
+      // Изменить ФИО, должность или доп. должности (логин меняется под новую основную должность)
       case "update": {
         const patch: Record<string, unknown> = {};
+        const { data: cur } = await admin.from("employees").select("login, role").eq("id", body.id).single();
         if (body.full_name) patch.full_name = String(body.full_name).trim();
-        if (body.role && ROLES.includes(body.role)) {
-          const { data: cur } = await admin.from("employees").select("login").eq("id", body.id).single();
-          const login = `${body.role}.${cur!.login.split(".")[1]}`;
+        if (body.role && ROLES.includes(body.role) && body.role !== cur!.role) {
+          let login = `${body.role}.${cur!.login.split(".")[1]}`;
+          const { data: taken } = await admin.from("employees").select("id").eq("login", login).maybeSingle();
+          if (taken) return reply({ error: `Логин ${login} уже занят.` }, 409);
           patch.role = body.role; patch.login = login;
-          await admin.auth.admin.updateUserById(body.id, { email: `${login}@${DOMAIN}` });
+          const { error } = await admin.auth.admin.updateUserById(body.id, { email: `${login}@${DOMAIN}` });
+          if (error) throw error;
         }
+        const extra = extraRoles(String(patch.role ?? cur!.role));
+        if (extra) patch.extra_roles = extra;
         const { error } = await admin.from("employees").update(patch).eq("id", body.id);
         if (error) throw error;
+        return reply({ ok: true, login: patch.login ?? cur!.login });
+      }
+
+      // Удалить: учётная запись для входа удаляется, имя остаётся в истории записей
+      case "delete": {
+        const { error } = await admin.auth.admin.deleteUser(body.id);
+        if (error) throw error;
+        await admin.from("employees").update({ active: false, deleted_at: new Date().toISOString() }).eq("id", body.id);
         return reply({ ok: true });
       }
 
