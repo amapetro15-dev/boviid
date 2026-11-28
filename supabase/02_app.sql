@@ -344,3 +344,33 @@ begin
 end $$;
 
 grant execute on function herd.tips(jsonb), herd.herd_summary() to authenticated;
+
+-- ---------------------------------------------------------------------
+-- Проверка паспорта по QR-коду: открывается БЕЗ входа (ветинспектор, покупатель).
+-- Отдаёт только то, что нужно для проверки: кто это, статус, последние прививки и
+-- исследования, действующие запреты. Без сотрудников, без истории лечения, без удоев.
+-- id животного — длинный случайный номер, подобрать его нельзя.
+-- ---------------------------------------------------------------------
+create or replace function herd.verify_passport(p_id uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'inv_no', a.inv_no, 'inzh', a.inzh, 'name', a.name, 'breed', a.breed, 'sex', a.sex,
+    'birth_date', a.birth_date, 'status', a.status, 'disposal_date', a.disposal_date,
+    'checked_at', now(),
+    'procedures', (select coalesce(jsonb_agg(jsonb_build_object('name', x.proc, 'date', x.event_date, 'result', x.res) order by x.proc), '[]'::jsonb)
+                     from (select distinct on (e.data->>'procedure') e.data->>'procedure' as proc, e.event_date, e.data->>'result' as res
+                             from herd.events e
+                            where e.animal_id = a.id and e.type in ('vaccination','vet_test')
+                            order by e.data->>'procedure', e.event_date desc) x),
+    'milk_ban_until', (select max(e.milk_ban_until) from herd.events e where e.animal_id = a.id and e.milk_ban_until >= current_date),
+    'meat_ban_until', (select max(coalesce(e.meat_ban_until, e.milk_ban_until)) from herd.events e
+                        where e.animal_id = a.id and e.type = 'treatment' and coalesce(e.meat_ban_until, e.milk_ban_until) >= current_date)
+  )
+  from herd.animals a where a.id = p_id
+$$;
+grant usage on schema herd to anon;
+revoke all on all tables in schema herd from anon;   -- таблицы без входа по-прежнему закрыты
+-- Функции базы по умолчанию может вызвать кто угодно — закрываем: без входа доступна только проверка паспорта
+revoke execute on all functions in schema herd, staff from public, anon;
+grant execute on all functions in schema herd, staff to authenticated, service_role;
+grant execute on function herd.verify_passport(uuid) to anon;

@@ -13,10 +13,17 @@ const app = p => new URL(`app/${p}`, root);
 mkdirSync(app('vendor'), { recursive: true });
 copyFileSync(nm('@supabase/supabase-js/dist/umd/supabase.js'), app('vendor/supabase.js'));
 
+// Для паспорта PDF (грузятся только при скачивании PDF): jsPDF, генератор QR-кода
+copyFileSync(nm('jspdf/dist/jspdf.umd.min.js'), app('vendor/jspdf.umd.min.js'));
+copyFileSync(nm('qrcode-generator/dist/qrcode.mjs'), app('vendor/qrcode.mjs'));
+
 mkdirSync(app('fonts'), { recursive: true });
 for (const sub of ['cyrillic', 'latin'])
   for (const w of [400, 500, 600, 700])
     copyFileSync(nm(`@fontsource/fira-sans/files/fira-sans-${sub}-${w}-normal.woff2`), app(`fonts/fira-sans-${sub}-${w}.woff2`));
+// Полный шрифт TTF для PDF: в нём и кириллица, и латиница, и цифры
+for (const [dir, file] of [['400Regular', 'FiraSans_400Regular'], ['700Bold', 'FiraSans_700Bold']])
+  copyFileSync(nm(`@expo-google-fonts/fira-sans/${dir}/${file}.ttf`), app(`fonts/${file}.ttf`));
 
 // Иконки: имя в приложении → имя в Phosphor
 const ICONS = {
@@ -48,4 +55,4 @@ export function icon(name, { size = 24, label } = {}) {
   return \`<svg class="icon" width="\${size}" height="\${size}" viewBox="0 0 256 256" fill="currentColor" \${a11y} focusable="false">\${ICONS[name] ?? ''}</svg>\`;
 }
 `);
-console.log(`Готово: supabase.js, 8 файлов шрифта, ${lines.length} иконок`);
+console.log(`Готово: supabase.js, jsPDF, QR, 10 файлов шрифта, ${lines.length} иконок`);

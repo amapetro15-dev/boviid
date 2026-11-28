@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Вариант для круглых и «капельных» значков Android: бирка в безопасной зоне -->
+  <rect width="512" height="512" fill="#1E6B3C"/>
+  <path d="M176 150h160a18 18 0 0 1 18 18v122c0 40-44 72-98 72s-98-32-98-72V168a18 18 0 0 1 18-18z" fill="#F2C230"/>
+  <circle cx="256" cy="196" r="16" fill="#1E6B3C"/>
+  <text x="256" y="318" text-anchor="middle" font-family="Fira Sans, Arial, sans-serif" font-weight="700" font-size="84" fill="#2A2205">ID</text>
+</svg>

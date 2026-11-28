@@ -3,6 +3,7 @@ import { me, changePassword, signOut } from '../api.js';
 import { icon } from '../icons.js';
 import { $, $$, esc, busy, toast, humanError } from '../ui.js';
 import { ROLE_NAMES } from '../settings.js';
+import { setForcedOffline } from '../offline.js';
 
 export async function render(main, _p, { setTitle }) {
   setTitle('Профиль');
@@ -27,6 +28,12 @@ export async function render(main, _p, { setTitle }) {
       <span class="grow">Показывать подсказки на экранах<br><span class="muted small">Удобно в первые дни работы.</span></span>
     </label>
 
+    <div class="section-title"><h2>Работа без сети</h2></div>
+    <label class="block row" style="cursor:pointer">
+      <input type="checkbox" id="offline" ${localStorage.getItem('boviid-offline') === '1' ? 'checked' : ''} style="width:24px;height:24px">
+      <span class="grow">Режим без сети<br><span class="muted small">Сайт ведёт себя так, будто интернета нет: записи копятся на телефоне. Выключите — и они уйдут в базу. Удобно, чтобы показать работу в коровнике без связи.</span></span>
+    </label>
+
     <div class="section-title"><h2>Сменить пароль</h2></div>
     <form class="block stack" id="pw" novalidate>
       <div class="field"><label for="p1">Новый пароль</label>
@@ -46,6 +53,10 @@ export async function render(main, _p, { setTitle }) {
     v === 'auto' ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = v);
     $$('[data-theme]', main).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   }));
+  $('#offline').addEventListener('change', e => {
+    setForcedOffline(e.target.checked);
+    toast(e.target.checked ? 'Режим без сети включён: записи сохраняются на телефоне.' : 'Сеть включена: записи из очереди отправляются.');
+  });
   $('#learn').addEventListener('change', e => {
     document.body.classList.toggle('learn', e.target.checked);
     localStorage.setItem('boviid-learn', e.target.checked ? '1' : '0');

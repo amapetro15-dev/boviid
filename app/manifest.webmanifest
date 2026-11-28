@@ -1,0 +1,16 @@
+{
+  "name": "BoviID — паспорт коровы",
+  "short_name": "BoviID",
+  "description": "Цифровой паспорт каждой коровы молочной фермы",
+  "lang": "ru",
+  "start_url": "./#/day",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F2F5F1",
+  "theme_color": "#1E6B3C",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

@@ -14,9 +14,9 @@ const ORDER = ['treatment', 'vaccination', 'vet_test', 'disease', 'insemination'
 
 // Сохранить и показать «Отменить» на 10 секунд
 async function saveWithUndo(rows, text, onSaved) {
-  const saved = await addEvents(rows);
+  const { rows: saved, queued } = await addEvents(rows, text);
   closeSheet();
-  toast(text, {
+  toast(queued ? `${text} Сохранено на телефоне — отправится, когда появится сеть.` : text, {
     undo: async () => {
       try { await deleteEvents(saved.map(r => r.id)); toast('Запись отменена.'); onSaved?.(); }
       catch (err) { toast(`Не удалось отменить: ${humanError(err)}`, { kind: 'error' }); }
@@ -196,7 +196,8 @@ export async function openRecord(animal, { onSaved } = {}) {
       const calf = st.calf === 'dead' ? { sex: 'M', alive: false } : { sex: st.calf, alive: true, inv_no: st.calfNo || null, weight_kg: st.weight ? +st.weight.replace(',', '.') : null };
       row.data = { lactation_no: +st.lact || null, ease: st.ease ?? null, calves: [calf] };
     } else if (t === 'movement') {
-      row.data = { group_id: +st.group, reason: st.reason || null };
+      // откуда переводим — запоминаем сразу: если без сети корову успеют перевести другие, это будет видно как конфликт
+      row.data = { group_id: +st.group, from_group_id: animal.group_id ?? null, reason: st.reason || null };
     } else if (t === 'disposal') {
       if (!st.cause) { $('#r-cause-err', sh.el).textContent = 'Укажите причину: например, «низкая продуктивность».'; $('#r-cause', sh.el).setAttribute('aria-invalid', 'true'); $('#r-cause', sh.el).focus(); return; }
       if ($('#r-ban', sh.el) && !st.banOk) { err.textContent = 'Идёт срок ожидания. Отметьте, что это не продажа на мясо, или дождитесь даты.'; return; }
@@ -207,7 +208,7 @@ export async function openRecord(animal, { onSaved } = {}) {
       row.data = { text: st.text };
     }
     await busy(btn, async () => {
-      try { await saveWithUndo([row], `${EVENT_TYPES[t].name} записано: корова ${animal.inv_no}.`, onSaved); }
+      try { await saveWithUndo([row], `Записано: ${EVENT_TYPES[t].name.toLowerCase()}, корова ${animal.inv_no}.`, onSaved); }
       catch (ex) { err.textContent = humanError(ex); }
     });
   }

@@ -1,9 +1,10 @@
 // Паспорт коровы: бирка и метки, главное действие, удой, история событий (только своей части работы), происхождение.
-import { getAnimal, getCalves, animalEvents, milkRecords, dict, canSee, canWrite, getAnimalsByIds } from '../api.js';
+import { getAnimal, getCalves, animalEvents, milkRecords, dict, canSee, canWrite, getAnimalsByIds, me } from '../api.js';
 import { icon } from '../icons.js';
-import { $, $$, esc, tag, fmtDate, fmtTime, ageText, daysBetween, addDays, today, failed, empty, hint, fmtNum } from '../ui.js';
+import { $, $$, esc, tag, fmtDate, fmtTime, ageText, daysBetween, addDays, today, failed, empty, hint, fmtNum, busy, humanError } from '../ui.js';
 import { EVENT_TYPES, SECTIONS, STATUS_NAMES } from '../settings.js';
 import { rememberCow } from './search.js';
+import { lactations } from '../lactations.js';
 
 const ORIGIN = { own: 'собственного воспроизводства', import: 'импорт', purchase: 'покупка' };
 const BREED_SHORT = s => s ?? 'порода не указана';
@@ -29,6 +30,10 @@ export async function render(main, [id], { setTitle, go }) {
       };
       draw(main, ctx);
       $('#record-btn')?.addEventListener('click', async () => (await import('./record.js')).openRecord(a, { onSaved: load }));
+      $('#pdf-btn').addEventListener('click', e => busy(e.currentTarget, async () => {
+        try { await (await import('../pdf.js')).downloadPassport(ctx, me.full_name); }
+        catch (err) { $('#pdf-err').textContent = `Не удалось сделать PDF: ${humanError(err)}`; }
+      }, 'Готовлю PDF…'));
     } catch (err) {
       main.innerHTML = failed(err);
       $('#retry')?.addEventListener('click', load);
@@ -54,6 +59,8 @@ function draw(main, c) {
       <div class="badges">${badges(c).join('')}</div>
       ${writable && a.status === 'active' ? `<button class="btn primary block" id="record-btn">${icon('record')}Записать событие</button>
         ${hint('Запись в 3 касания: что произошло, шаблон, проверить и сохранить. 10 секунд можно отменить.')}` : ''}
+      <button class="btn block" id="pdf-btn">${icon('pdf')}Скачать паспорт PDF</button>
+      <p class="err" id="pdf-err" role="alert" style="color:var(--alarm)"></p>
     </section>
     ${milkBlock(c)}
     <section>
@@ -104,7 +111,16 @@ function badges(c) {
 }
 
 // График удоя: последние 12 контролей. Рядом — таблица для экранного диктора.
-function milkBlock({ milk }) {
+function lactTable(milk, events) {
+  const rows = lactations(milk, events);
+  return `<h3 style="margin:16px 0 8px">Удои по лактациям</h3>
+    <div class="table-wrap"><table><thead><tr><th>Лактация</th><th>Начало</th><th class="num">Контролей</th><th class="num">Средний, кг</th><th class="num">Наибольший, кг</th><th class="num">Жир, %</th><th class="num">Белок, %</th></tr></thead>
+    <tbody>${rows.map(l => `<tr><td>${l.no ? `${l.no}-я` : '—'}</td><td>${fmtDate(l.start)}</td><td class="num">${l.n}</td><td class="num">${l.avgKg?.toFixed(1) ?? '—'}</td>
+      <td class="num">${l.maxKg?.toFixed(1) ?? '—'}</td><td class="num">${l.fat?.toFixed(2) ?? '—'}</td><td class="num">${l.protein?.toFixed(2) ?? '—'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function milkBlock(c) {
+  const { milk } = c;
   if (!milk.length) return `<section><div class="section-title"><h2>Удой</h2></div>
     ${empty('Удой ещё не загружали. Его добавляет зоотехник файлом из доильной системы.')}</section>`;
   const pts = milk.slice(-12);
@@ -125,6 +141,7 @@ function milkBlock({ milk }) {
         ${pts.map((p, i) => `<circle class="dot" cx="${x(i)}" cy="${y(+p.yield_kg)}" r="4"/>`).join('')}
         ${pts.map((p, i) => i % 2 === pts.length % 2 || pts.length < 7 ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${fmtDate(p.record_date, { year: false })}</text>` : '').join('')}
       </svg>
+      ${lactTable(milk, c.events)}
       <details style="margin-top:8px"><summary class="muted">Таблица контролей</summary>
         <div class="table-wrap"><table><thead><tr><th>Дата</th><th class="num">Удой, кг</th><th class="num">Жир, %</th><th class="num">Белок, %</th><th class="num">Соматика, тыс.</th><th class="num">День лактации</th></tr></thead>
         <tbody>${[...milk].reverse().map(m => `<tr><td>${fmtDate(m.record_date)}</td><td class="num">${m.yield_kg ?? '—'}</td><td class="num">${m.fat_pct ?? '—'}</td><td class="num">${m.protein_pct ?? '—'}</td><td class="num">${m.scc ?? '—'}</td><td class="num">${m.dim ?? '—'}</td></tr>`).join('')}</tbody></table></div>
@@ -142,7 +159,9 @@ function feed(c, filter) {
     return `<li><span class="date">${fmtDate(e.event_date)}</span>
       <div><p class="ev-title">${icon(EVENT_TYPES[e.type]?.icon ?? 'note', { size: 20 })}${esc(d.title)}</p>
       ${d.meta ? `<p class="meta">${esc(d.meta)}</p>` : ''}
-      <p class="meta">${esc(who)}${e.source === 'app' && e.created_at ? `, ${fmtTime(e.created_at)}` : e.source === 'import' ? ', из Excel' : ''}</p></div></li>`;
+      <p class="meta">${esc(who)}${e.source === 'app' && e.created_at ? `, ${fmtTime(e.created_at)}` : e.source === 'import' ? ', из Excel' : ''}</p>
+      ${e.queued === 'pending' ? `<p class="badge sky">${icon('sync', { size: 18 })}Ждёт отправки</p>` : ''}
+      ${e.queued === 'conflict' ? `<p class="badge alarm">${icon('alarm', { size: 18 })}Не отправлено: ${esc(e.queueError)}</p>` : ''}</div></li>`;
   }).join('');
 }
 
