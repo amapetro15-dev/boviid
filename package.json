@@ -1,0 +1,13 @@
+{
+  "name": "boviid",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BoviID — цифровой паспорт коровы для молочной фермы",
+  "type": "module",
+  "scripts": {
+    "analyze": "node scripts/analyze-excel.mjs"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}
