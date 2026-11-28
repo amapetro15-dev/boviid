@@ -6,10 +6,15 @@
   "type": "module",
   "scripts": {
     "analyze": "node scripts/analyze-excel.mjs",
-    "test:schema": "node scripts/test-schema.mjs"
+    "test:schema": "node scripts/test-schema.mjs",
+    "db:apply": "node scripts/db-apply.mjs",
+    "db:check": "node scripts/db-check.mjs"
   },
   "dependencies": {
-    "exceljs": "^4.4.0"
+    "@supabase/supabase-js": "^2.119.2",
+    "dotenv": "^18.0.10",
+    "exceljs": "^4.4.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1"
