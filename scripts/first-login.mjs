@@ -73,6 +73,12 @@ $('change').onsubmit = async e => {
     if (p === loginPassword) { $('e2').textContent = 'Новый пароль должен отличаться от пароля, с которым вы вошли. Придумайте другой.'; return; }
 
     const { error } = await sb.auth.updateUser({ password: p });
+    // Вход устарел: пароль за это время сменили в другом месте (например, сбросил руководитель)
+    if (error && /session/i.test(error.message)) {
+      $('change').hidden = true; $('login').hidden = false; $('p').value = '';
+      $('e1').textContent = 'Вход устарел: пароль за это время уже сменили. Войдите заново с действующим паролем.';
+      return;
+    }
     // «same_password» — этот пароль уже установлен (прошлая попытка сменила пароль, но отметку не поставила).
     // Он не временный (проверили выше), значит смена фактически прошла — ставим отметку.
     if (error && error.code !== 'same_password') { $('e2').textContent = 'Не удалось сменить пароль: ' + error.message; return; }
