@@ -43,32 +43,50 @@ const sb = createClient(${JSON.stringify(SUPABASE_URL)}, ${JSON.stringify(SUPABA
 const $ = id => document.getElementById(id);
 const ROLE = { ruk:'руководитель', vet:'ветврач', zoo:'зоотехник', ins:'осеменатор', opr:'оператор родилки', brg:'бригадир', buh:'бухгалтерия' };
 
-async function showResult() {
-  const { data: me } = await sb.schema('staff').from('employees').select('full_name, role, must_change_password').single();
-  if (me.must_change_password) { $('login').hidden = true; $('change').hidden = false; return; }
+let login = '', loginPassword = '';   // пароль, с которым вошли (временный), — только в памяти страницы
+
+async function showResult(extra = '') {
+  const { data: me, error } = await sb.schema('staff').from('employees').select('full_name, role, must_change_password').single();
+  if (error) { $('e1').textContent = 'Не удалось прочитать учётную запись: ' + error.message; return; }
+  if (me.must_change_password) { $('login').hidden = true; $('change').hidden = false; $('n1').focus(); return; }
   const herd = await sb.schema('herd').from('animals').select('*', { count: 'exact', head: true }).eq('status', 'active');
   $('login').hidden = $('change').hidden = true; $('done').hidden = false;
   $('done').innerHTML = '<div class="ok"><b>Вход выполнен.</b><br>' + me.full_name + ', ' + ROLE[me.role] +
-    '.<br>Животных в стаде видно: ' + (herd.count ?? 0) + '.</div>';
+    '.<br>Животных в стаде видно: ' + (herd.count ?? 0) + '.' + extra + '</div>';
 }
 
 $('login').onsubmit = async e => {
   e.preventDefault(); $('e1').textContent = '';
-  const login = $('u').value.trim().toLowerCase();
-  const { error } = await sb.auth.signInWithPassword({ email: login + '@boviid.local', password: $('p').value });
+  login = $('u').value.trim().toLowerCase(); loginPassword = $('p').value;
+  const { error } = await sb.auth.signInWithPassword({ email: login + '@boviid.local', password: loginPassword });
   if (error) { $('e1').textContent = 'Неверный логин или пароль. Проверьте раскладку и Caps Lock.'; return; }
   showResult();
 };
 
 $('change').onsubmit = async e => {
   e.preventDefault(); $('e2').textContent = '';
-  const p = $('n1').value;
-  if (p.length < 8 || !/[0-9]/.test(p) || !/[A-Za-zА-Яа-я]/.test(p)) { $('e2').textContent = 'Нужно не меньше 8 символов, и буквы, и цифры.'; return; }
-  if (p !== $('n2').value) { $('e2').textContent = 'Пароли не совпадают. Введите одинаково в оба поля.'; return; }
-  const { error } = await sb.auth.updateUser({ password: p });
-  if (error) { $('e2').textContent = 'Не удалось сменить пароль: ' + error.message; return; }
-  await sb.schema('staff').rpc('password_changed');
-  showResult();
+  const btn = e.submitter; btn.disabled = true;          // защита от двойного нажатия
+  try {
+    const p = $('n1').value;
+    if (p.length < 8 || !/[0-9]/.test(p) || !/[A-Za-zА-Яа-я]/.test(p)) { $('e2').textContent = 'Нужно не меньше 8 символов, и буквы, и цифры.'; return; }
+    if (p !== $('n2').value) { $('e2').textContent = 'Пароли не совпадают. Введите одинаково в оба поля.'; return; }
+    if (p === loginPassword) { $('e2').textContent = 'Новый пароль должен отличаться от пароля, с которым вы вошли. Придумайте другой.'; return; }
+
+    const { error } = await sb.auth.updateUser({ password: p });
+    // «same_password» — этот пароль уже установлен (прошлая попытка сменила пароль, но отметку не поставила).
+    // Он не временный (проверили выше), значит смена фактически прошла — ставим отметку.
+    if (error && error.code !== 'same_password') { $('e2').textContent = 'Не удалось сменить пароль: ' + error.message; return; }
+
+    const mark = await sb.schema('staff').rpc('password_changed');
+    if (mark.error) { $('e2').textContent = 'Пароль сменён, но отметка не сохранилась: ' + mark.error.message + '. Нажмите кнопку ещё раз.'; return; }
+
+    // Проверка: выходим и входим заново уже новым паролем
+    await sb.auth.signOut();
+    const check = await sb.auth.signInWithPassword({ email: login + '@boviid.local', password: p });
+    if (check.error) { $('e2').textContent = 'Пароль сохранён, но вход с ним не прошёл: ' + check.error.message; return; }
+    loginPassword = '';
+    showResult('<br>Проверка: вход с новым паролем прошёл.');
+  } finally { btn.disabled = false; }
 };
 </script></body></html>`;
 

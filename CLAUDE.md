@@ -79,7 +79,8 @@
   шаг 3 ✓ схема (`supabase/01_schema.sql`, `docs/schema.md`, проверка `npm run test:schema`),
   шаг 4 ✓ Supabase: ключи в `.env` (образец `.env.example`), схема применена через SQL Editor,
   проверка `npm run db:check` (работает через API); первые 7 сотрудников созданы `seed-staff.mjs`.
-- Пароль базы в `SUPABASE_DB_URL` не принимается — скрипты работают через ключи API, прямое подключение не нужно.
+- Пароль базы в `SUPABASE_DB_URL` не принимается — скрипты работают через ключи API. SQL можно выполнять
+  без пароля базы через Management API: POST https://api.supabase.com/v1/projects/<ref>/database/query (токен SUPABASE_ACCESS_TOKEN).
 - Шаг 5 (идёт): импорт ✓ `npm run import` (2604 животных, 1142 в стаде, 67 515 событий, 19 006 доек,
   отчёт `docs/import-report.md`, повторный запуск без дублей, проверка `npm run db:counts`).
   Функция admin-users развёрнута ✓ (`npm run deploy:functions`, токен с правами Edge Functions).
