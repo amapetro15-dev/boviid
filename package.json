@@ -8,7 +8,11 @@
     "analyze": "node scripts/analyze-excel.mjs",
     "test:schema": "node scripts/test-schema.mjs",
     "db:apply": "node scripts/db-apply.mjs",
-    "db:check": "node scripts/db-check.mjs"
+    "db:check": "node scripts/db-check.mjs",
+    "import": "node scripts/import-excel.mjs",
+    "db:counts": "node scripts/db-counts.mjs",
+    "deploy:functions": "node scripts/deploy-functions.mjs",
+    "first-login": "node scripts/first-login.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
