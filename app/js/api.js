@@ -136,10 +136,14 @@ export async function animalEvents(id) {
   return [...queued, ...saved].sort((a, b) => b.event_date.localeCompare(a.event_date) || (b.created_at ?? '').localeCompare(a.created_at ?? ''));
 }
 
+// Случайный id записи. crypto.randomUUID есть только на https и localhost — иначе собираем сами.
+const uuid = () => crypto.randomUUID?.() ?? ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g,
+  c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+
 // Сохранить события. id создаёт браузер: повторная отправка той же записи не создаст дубль.
 // Нет сети — запись ложится в очередь и уйдёт сама. Возвращает { rows, queued }.
 export async function addEvents(rows, label) {
-  const withIds = rows.map(r => ({ id: crypto.randomUUID(), source: 'app', ...r }));
+  const withIds = rows.map(r => ({ id: uuid(), source: 'app', ...r }));
   if (isOnline()) {
     try { return { rows: ok(await herd().from('events').insert(withIds).select('id, type, data')), queued: false }; }
     catch (err) { if (!isNetworkError(err)) throw err; }
