@@ -97,7 +97,8 @@
   страница проверки по QR без входа — функция herd.verify_passport (02_app.sql). Удои по лактациям — app/js/lactations.js.
 - Шаг 9 ✓: проверка качества — docs/quality-report.md, снимки docs/screenshots/, автопроверка scripts/ui-audit.js
   (подключается локальным сервером по адресу /__dev/ui-audit.js).
-- Шаг 10 (идёт): README.md, сборка `npm run build` → dist/, vercel.json. Excel заказчика убран из истории git
+- Шаг 10 ✓ (сайт выложен): https://boviid.vercel.app, код https://github.com/amapetro15-dev/boviid (Vercel собирает из main сам).
+  README.md, сборка `npm run build` → dist/, vercel.json. Excel заказчика убран из истории git
   (лежит только локально в data/, в .gitignore). Репозиторий — открытый; пароли демо-доступов в README не пишем.
 
 ## Бонусное задание (предложение)
