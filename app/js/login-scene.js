@@ -45,8 +45,10 @@ export function mountScene(box) {
   if (canUse3D()) {
     const start = () => !stopped && build(box).then(d => { if (stopped) d(); else dispose = d; })
       .catch(err => console.warn('3D-сцена не запустилась, остаётся картинка:', err));
-    // после того как форма готова к вводу: в простое браузера, но не позже чем через 1,5 с
-    'requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 600);
+    // только когда страница полностью загружена и браузер свободен: ввод логина ничто не тормозит
+    const idle = () => 'requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 3000 }) : setTimeout(start, 1000);
+    const later = () => setTimeout(idle, 1200);
+    document.readyState === 'complete' ? later() : addEventListener('load', later, { once: true });
   }
   return () => { stopped = true; dispose(); };
 }
@@ -85,7 +87,7 @@ async function build(box) {
 
   // Холмы: сплюснутые сферы, дальние светлее
   [[-6, -3.0, -10, 9, p.hills[0]], [7, -3.2, -8, 9, p.hills[1]], [0, -4.4, -3, 12, p.hills[2]]].forEach(([x, y, z, r, color]) => {
-    const h = mesh(new T.SphereGeometry(r, 48, 24), new T.MeshStandardMaterial({ color, roughness: 1, flatShading: false }));
+    const h = mesh(new T.SphereGeometry(r, 32, 16), new T.MeshStandardMaterial({ color, roughness: 1, flatShading: false }));
     h.scale.set(1.25, 0.32, 1);
     h.position.set(x, y, z);
     scene.add(h);
@@ -94,7 +96,7 @@ async function build(box) {
   // Облака: несколько шаров, медленно плывут
   const clouds = new T.Group();
   const cloudMat = keep(new T.MeshStandardMaterial({ color: p.cloud, roughness: 1, transparent: true, opacity: isDark() ? 0.55 : 0.95 }));
-  const puff = keep(new T.SphereGeometry(1, 20, 14));
+  const puff = keep(new T.SphereGeometry(1, 14, 10));
   [[-6, 4.4, -12], [2, 5.4, -16], [8, 3.6, -11]].forEach(([x, y, z], i) => {
     const c = new T.Group();
     [[0, 0, 1.1], [1.1, 0.25, 0.85], [-1.0, 0.1, 0.8], [0.4, 0.5, 0.75]].forEach(([dx, dy, s]) => {
@@ -112,7 +114,7 @@ async function build(box) {
   s.lineTo(w, -0.2); s.bezierCurveTo(w, -1.25, 0.6, -1.65, 0, -1.65); s.bezierCurveTo(-0.6, -1.65, -w, -1.25, -w, -0.2);
   s.lineTo(-w, top - r); s.quadraticCurveTo(-w, top, -w + r, top);
   const hole = new T.Path(); hole.absarc(0, 0.95, 0.2, 0, Math.PI * 2, true); s.holes.push(hole);
-  const tagGeo = keep(new T.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 4, curveSegments: 24 }));
+  const tagGeo = keep(new T.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3, curveSegments: 16 }));
   tagGeo.center();
   const tag = new T.Group();
   // в тёмной теме бирка слегка «светится», чтобы оставаться самым ярким пятном
