@@ -13,9 +13,9 @@ const seal = ok => `<svg class="seal ${ok ? '' : 'bad'}" viewBox="0 0 64 64" fil
 </svg>`;
 
 const card = (ok, title, text) => `<main id="main" style="padding-bottom:32px">
-  <article class="verify-card stack" role="${ok ? 'status' : 'alert'}">
+  <div class="verify-card stack" role="${ok ? 'status' : 'alert'}">
     <div class="verify-head">${seal(ok)}<div><h1 style="font-size:24px">${title}</h1><p class="muted">${text}</p></div></div>
-  </article></main>`;
+  </div></main>`;
 
 export async function render(root, idOrParams) {
   // открывается и без входа (id), и изнутри приложения (список частей адреса)
@@ -31,7 +31,7 @@ export async function render(root, idOrParams) {
   const active = p.status === 'active';
   const checked = new Date(p.checked_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' в');
   root.innerHTML = `<main id="main" style="padding-bottom:32px">
-    <article class="verify-card stack" role="status">
+    <div class="verify-card stack" role="status">
       <div class="verify-head">${seal(true)}
         <div><h1 style="font-size:24px">Паспорт подлинный</h1><p class="muted">Запись есть в BoviID. Проверено ${checked}</p></div>
       </div>
@@ -58,5 +58,5 @@ export async function render(root, idOrParams) {
         </div>
         <p class="muted small">Последние по каждому виду. Полный паспорт доступен сотрудникам хозяйства после входа.</p>
       </div>
-    </article></main>`;
+    </div></main>`;
 }
