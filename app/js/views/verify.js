@@ -50,10 +50,11 @@ export async function render(root, idOrParams) {
         </div>
         <div>
           <h3 style="margin-bottom:8px">Прививки и исследования</h3>
-          ${p.procedures.length ? `<div class="table-wrap"><table><thead><tr><th>Мероприятие</th><th>Дата</th><th>Результат</th></tr></thead><tbody>
-            ${p.procedures.map(x => `<tr><td>${esc(x.name)}</td><td class="num">${fmtDate(x.date)}</td>
-              <td>${x.result === 'positive' ? `<b style="color:var(--alarm)">положительно</b>` : x.result === 'negative' ? 'отрицательно' : 'проведено'}</td></tr>`).join('')}
-            </tbody></table></div>` : '<p class="muted">Записей нет.</p>'}
+          ${p.procedures.length ? `<ul class="feed">${p.procedures.map(x => `<li style="grid-template-columns:1fr auto;align-items:center">
+              <div><p class="ev-title">${esc(x.name)}</p><p class="meta num">${fmtDate(x.date)}</p></div>
+              ${x.result === 'positive' ? `<span class="badge alarm">${icon('alarm', { size: 18 })}положительно</span>`
+                : x.result === 'negative' ? `<span class="badge">${icon('ok', { size: 18 })}отрицательно</span>` : `<span class="badge sky">проведено</span>`}
+            </li>`).join('')}</ul>` : '<p class="muted">Записей нет.</p>'}
         </div>
         <p class="muted small">Последние по каждому виду. Полный паспорт доступен сотрудникам хозяйства после входа.</p>
       </div>

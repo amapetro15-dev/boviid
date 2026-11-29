@@ -43,7 +43,8 @@ export function mountScene(box) {
   box.innerHTML = staticScene();
   let stopped = false, dispose = () => {};
   if (canUse3D()) {
-    const start = () => !stopped && build(box).then(d => { if (stopped) d(); else dispose = d; }).catch(() => { /* остаётся картинка */ });
+    const start = () => !stopped && build(box).then(d => { if (stopped) d(); else dispose = d; })
+      .catch(err => console.warn('3D-сцена не запустилась, остаётся картинка:', err));
     // после того как форма готова к вводу: в простое браузера, но не позже чем через 1,5 с
     'requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 600);
   }
@@ -65,8 +66,8 @@ async function build(box) {
   scene.background = new T.Color(p.sky);
   scene.fog = new T.Fog(p.skyLow, 14, 34);
   const camera = new T.PerspectiveCamera(38, 1, 0.1, 100);
-  camera.position.set(0, 1.6, 11);
-  camera.lookAt(0, 0.6, 0);
+  camera.position.set(0, 1.4, 11);
+  camera.lookAt(0, 0.9, 0);
 
   scene.add(new T.HemisphereLight(isDark() ? 0x6f8fa8 : 0xdff1ff, isDark() ? 0x1b2a20 : 0x5e9e5a, isDark() ? 1.4 : 1.9));
   const sunLight = new T.DirectionalLight(isDark() ? 0xcfd8e8 : 0xfff1d0, isDark() ? 1.2 : 2.2);
@@ -83,7 +84,7 @@ async function build(box) {
   scene.add(sun);
 
   // Холмы: сплюснутые сферы, дальние светлее
-  [[-6, -2.6, -10, 9, p.hills[0]], [7, -2.8, -8, 9, p.hills[1]], [0, -3.4, -3, 12, p.hills[2]]].forEach(([x, y, z, r, color]) => {
+  [[-6, -3.0, -10, 9, p.hills[0]], [7, -3.2, -8, 9, p.hills[1]], [0, -4.4, -3, 12, p.hills[2]]].forEach(([x, y, z, r, color]) => {
     const h = mesh(new T.SphereGeometry(r, 48, 24), new T.MeshStandardMaterial({ color, roughness: 1, flatShading: false }));
     h.scale.set(1.25, 0.32, 1);
     h.position.set(x, y, z);
@@ -114,7 +115,8 @@ async function build(box) {
   const tagGeo = keep(new T.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 4, curveSegments: 24 }));
   tagGeo.center();
   const tag = new T.Group();
-  tag.add(new T.Mesh(tagGeo, keep(new T.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.45, metalness: 0.05 }))));
+  // в тёмной теме бирка слегка «светится», чтобы оставаться самым ярким пятном
+  tag.add(new T.Mesh(tagGeo, keep(new T.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.45, metalness: 0.05, emissive: isDark() ? 0x6b4e00 : 0x000000 }))));
   const label = document.createElement('canvas'); label.width = 512; label.height = 256;
   const g = label.getContext('2d');
   g.fillStyle = '#2A2205'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -125,7 +127,8 @@ async function build(box) {
   const front = new T.Mesh(labelGeo, labelMat); front.position.set(0, -0.35, 0.125);
   const back = new T.Mesh(labelGeo, labelMat); back.position.set(0, -0.35, -0.125); back.rotation.y = Math.PI;
   tag.add(front, back);
-  tag.position.set(0, 1.0, 2.2);
+  tag.position.set(0, 0.9, 4.2);
+  tag.scale.setScalar(1.15);
   tag.rotation.z = -0.08;
   scene.add(tag);
 
@@ -135,7 +138,9 @@ async function build(box) {
     if (!width || !height) return;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    camera.position.z = width / height < 1 ? 13 : 11;   // на узком экране чуть дальше, чтобы бирка помещалась
+    // чем уже и выше область, тем дальше камера — бирка всегда целиком и занимает около половины высоты
+    const aspect = width / height;
+    camera.position.z = aspect >= 1.3 ? 11 : 11 + (1.3 - aspect) * 12;   // на узком экране чуть дальше, чтобы бирка помещалась
     camera.updateProjectionMatrix();
   };
   const ro = new ResizeObserver(resize); ro.observe(box); resize();
@@ -148,7 +153,7 @@ async function build(box) {
     const dt = Math.min((now - last) / 1000, 0.1); last = now;
     const t = (now - t0) / 1000;
     tag.rotation.y += dt * 0.55;
-    tag.position.y = 1.0 + Math.sin(t * 1.2) * 0.08;
+    tag.position.y = 0.9 + Math.sin(t * 1.2) * 0.08;
     clouds.children.forEach(c => { c.position.x += dt * c.userData.speed; if (c.position.x > 12) c.position.x = -12; });
     renderer.render(scene, camera);
   };

@@ -136,7 +136,8 @@ async function route() {
   main.focus({ preventScroll: true });
   scrollTo(0, 0);
 }
-addEventListener('hashchange', route);
+// со страницы проверки по QR (открыта без входа) — в приложение: сначала вход
+addEventListener('hashchange', () => (!me && !location.hash.startsWith('#/verify/') ? start() : route()));
 document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('tab-hidden', document.hidden));
 
 // Старт: есть вход — показываем приложение, нет — экран входа
