@@ -1,12 +1,12 @@
 // Сервис-воркер: сайт открывается без сети (файлы сайта хранятся на телефоне).
 // Сначала сеть (чтобы всегда была свежая версия), без сети — сохранённая копия.
 // Запросы к Supabase сюда не попадают: данные без сети берутся из IndexedDB (js/offline.js).
-const CACHE = 'boviid-v1';
+const CACHE = 'boviid-v2';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'css/app.css',
   'vendor/supabase.js', 'js/config.js', 'js/app.js', 'js/api.js', 'js/ui.js', 'js/icons.js', 'js/settings.js', 'js/offline.js',
   'js/views/login.js', 'js/views/day.js', 'js/views/search.js', 'js/views/passport.js', 'js/views/record.js',
-  'js/views/herd.js', 'js/views/manage.js', 'js/views/profile.js', 'js/views/verify.js', 'js/pdf.js', 'js/lactations.js',
+  'js/views/herd.js', 'js/views/manage.js', 'js/views/profile.js', 'js/views/verify.js', 'js/views/milk.js', 'js/pdf.js', 'js/lactations.js',
   'fonts/fira-sans-cyrillic-400.woff2', 'fonts/fira-sans-cyrillic-500.woff2', 'fonts/fira-sans-cyrillic-600.woff2', 'fonts/fira-sans-cyrillic-700.woff2',
   'fonts/fira-sans-latin-400.woff2', 'fonts/fira-sans-latin-500.woff2', 'fonts/fira-sans-latin-600.woff2', 'fonts/fira-sans-latin-700.woff2',
 ];

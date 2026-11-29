@@ -1,6 +1,6 @@
 // Ввод события в 3 касания: что произошло → шаблон → проверить и сохранить. Отмена 10 секунд.
 // Здесь же: выбор коровы для записи и массовая прививка группы.
-import { dict, addEvents, deleteEvents, canWrite, animalEvents, getAnimalsByIds, searchAnimals, listAnimals, me } from '../api.js';
+import { dict, addEvents, deleteEvents, canWrite, hasRole, animalEvents, getAnimalsByIds, searchAnimals, listAnimals, me } from '../api.js';
 import { icon } from '../icons.js';
 import { $, $$, esc, tag, sheet, closeSheet, toast, busy, fmtDate, addDays, today, humanError, empty, failed, hint, plural } from '../ui.js';
 import { EVENT_TYPES, DISPOSAL_KINDS } from '../settings.js';
@@ -229,6 +229,9 @@ export async function render(main, params, { setTitle, go }) {
         <a class="btn icon-btn" href="#/search/scan" aria-label="Сканировать бирку">${icon('scan')}</a>
       </form>
       <div id="res" aria-live="polite"></div>
+      ${hasRole('zoo') ? `<div class="block"><h3>Контрольная дойка</h3>
+        <p class="muted" style="margin:8px 0 12px">Удои вручную не вводятся — загрузите файл из доильной системы и лаборатории.</p>
+        <a class="btn" href="#/milk">${icon('milk')}Загрузить файл удоев</a></div>` : ''}
       ${canWrite('vaccination') ? `<div class="block"><h3>Прививка или исследование группе</h3>
         <p class="muted" style="margin:8px 0 12px">Одной записью для всех коров группы — как по акту ветслужбы.</p>
         <a class="btn" href="#/record/group/">${icon('vaccination')}Записать группе</a></div>` : ''}

@@ -169,6 +169,20 @@ export const groupCounts = () => cached('group-counts', async () => {
   return rows.reduce((m, r) => (m[r.group_id] = (m[r.group_id] ?? 0) + 1, m), {});
 });
 
+// ---------- Загрузка контрольных доек (зоотехник) ----------
+// Сначала строка о загрузке (кто, когда, сколько принято и отброшено), затем удои частями.
+// Повторная загрузка того же контроля заменяет значения, а не создаёт дубли (одна корова — одна дата).
+export async function saveMilkUpload(meta, records) {
+  const upload = ok(await herd().from('milk_uploads').insert(meta).select('id').single());
+  for (let i = 0; i < records.length; i += 500) {
+    const part = records.slice(i, i + 500).map(r => ({ ...r, upload_id: upload.id }));
+    ok(await herd().from('milk_records').upsert(part, { onConflict: 'animal_id,record_date' }));
+  }
+  return upload.id;
+}
+export const milkUploads = async () => ok(await herd().from('milk_uploads')
+  .select('id, file_name, rows_total, rows_loaded, rows_skipped, uploaded_at').order('uploaded_at', { ascending: false }).limit(20));
+
 // ---------- Проверка паспорта по QR (без входа) ----------
 export const verifyPassport = async id => ok(await herd().rpc('verify_passport', { p_id: id }));
 

@@ -16,6 +16,8 @@ copyFileSync(nm('@supabase/supabase-js/dist/umd/supabase.js'), app('vendor/supab
 // Для паспорта PDF (грузятся только при скачивании PDF): jsPDF, генератор QR-кода
 copyFileSync(nm('jspdf/dist/jspdf.umd.min.js'), app('vendor/jspdf.umd.min.js'));
 copyFileSync(nm('qrcode-generator/dist/qrcode.mjs'), app('vendor/qrcode.mjs'));
+// Для загрузки файла контрольных доек (грузится только на этом экране): чтение Excel в браузере
+copyFileSync(nm('exceljs/dist/exceljs.min.js'), app('vendor/exceljs.min.js'));
 
 mkdirSync(app('fonts'), { recursive: true });
 for (const sub of ['cyrillic', 'latin'])

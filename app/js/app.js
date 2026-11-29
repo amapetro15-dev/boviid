@@ -13,6 +13,7 @@ const VIEWS = {
   cow: () => import('./views/passport.js'),
   record: () => import('./views/record.js'),
   herd: () => import('./views/herd.js'),
+  milk: () => import('./views/milk.js'),
   manage: () => import('./views/manage.js'),
   profile: () => import('./views/profile.js'),
 };

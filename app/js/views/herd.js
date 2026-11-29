@@ -23,6 +23,7 @@ async function summary(main) {
       <div class="kpi"><p class="label">Индекс полноты данных</p><p class="value">${c.index}%</p><p class="muted">полный паспорт у ${fmtNum(c.full)} из ${fmtNum(c.total)}</p></div>
       <div class="kpi"><p class="label">Неполная история</p><p class="value">${fmtNum(s.incomplete_count)}</p><p class="muted">${fmtNum(s.import_issues_open)} строк из Excel ждут разбора</p></div>
     </div>
+    <div class="row wrap" style="margin-top:16px"><a class="btn" href="#/milk">${icon('milk')}Загрузить контрольную дойку</a></div>
     ${hint('Индекс полноты — средняя доля заполненных частей паспорта: ИНЖ, происхождение, ветмероприятия за год, а у коров старше 26 мес. ещё осеменения, отёлы и удои.')}
     <div class="section-title"><h2>Головы по группам</h2><button class="btn quiet" id="as-table">${icon('list')}Таблицей</button></div>
     <div class="block">

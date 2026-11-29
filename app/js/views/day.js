@@ -66,11 +66,7 @@ export async function render(main, _params, { setTitle }) {
     const area = $('#tips-area');
     try {
       const all = await tips();
-      area.innerHTML = isManager() ? managerView(all) : fieldView(all);
-      area.querySelector('[data-more]')?.addEventListener('click', e => {
-        e.currentTarget.remove();
-        area.querySelector('[data-rest]').hidden = false;
-      });
+      drawTips(area, all);
     } catch (err) {
       area.innerHTML = failed(err);
       $('#retry')?.addEventListener('click', load);
@@ -79,53 +75,79 @@ export async function render(main, _params, { setTitle }) {
   load();
 }
 
-// Полевые должности: срочное карточками, плановое — задачами
-function fieldView(all) {
-  const animalTips = all.filter(t => t.animal_id);
-  const tasks = all.filter(t => !t.animal_id);
-  const urgent = animalTips.filter(t => t.level !== 'info');
-  const info = animalTips.filter(t => t.level === 'info');
-  const list = [...urgent, ...info];
-  if (!list.length && !tasks.length)
-    return `<div class="section-title"><h2>Сейчас важно</h2></div>${empty('Сегодня срочного нет. Советы появятся, когда в данных что-то потребует внимания.')}`;
-  return `
+// ---------- Советы с выбором: по классу (срочно / важно / к сведению) и по виду ----------
+const LEVELS = [['all', 'Все'], ['alarm', 'Срочно'], ['warn', 'Важно'], ['info', 'К сведению']];
+// выбор запоминается: вернулись из паспорта — фильтр тот же
+const filterState = () => { try { return JSON.parse(sessionStorage.getItem('boviid-tip-filter')) ?? {}; } catch { return {}; } };
+const saveFilter = f => sessionStorage.setItem('boviid-tip-filter', JSON.stringify(f));
+
+function drawTips(area, all) {
+  if (!all.length) {
+    area.innerHTML = `<div class="section-title"><h2>Сейчас важно</h2></div>${empty('Сегодня срочного нет. Советы появятся, когда в данных что-то потребует внимания.')}`;
+    return;
+  }
+  const f = { level: 'all', kind: 'all', ...filterState() };
+  const byLevel = l => l === 'all' ? all : all.filter(t => t.level === l);
+  if (!byLevel(f.level).length) f.level = 'all';
+  const kinds = {};
+  for (const t of byLevel(f.level)) kinds[t.kind] = (kinds[t.kind] ?? 0) + 1;
+  if (f.kind !== 'all' && !kinds[f.kind]) f.kind = 'all';
+  const list = byLevel(f.level).filter(t => f.kind === 'all' || t.kind === f.kind);
+
+  area.innerHTML = `
+    ${isManager() ? managerSummary(all) : ''}
+    <div class="section-title" id="tips-title"><h2>${isManager() ? 'Советы' : 'Сейчас важно'}</h2><span class="muted num">${fmtNum(list.length)} из ${fmtNum(all.length)}</span></div>
+    <div class="stack" style="margin-bottom:16px">
+      <div class="chips" role="group" aria-label="Насколько срочно">
+        ${LEVELS.filter(([l]) => byLevel(l).length).map(([l, name]) =>
+          `<button class="chip small" data-level="${l}" aria-pressed="${f.level === l}">${l !== 'all' ? icon(LEVEL_ICON[l], { size: 18 }) : ''}${name} <span class="num muted">${fmtNum(byLevel(l).length)}</span></button>`).join('')}
+      </div>
+      <div class="field">
+        <label for="tip-kind">Вид совета</label>
+        <select class="input" id="tip-kind">
+          <option value="all">Все виды (${fmtNum(byLevel(f.level).length)})</option>
+          ${Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<option value="${k}" ${f.kind === k ? 'selected' : ''}>${esc(KIND_NAMES[k] ?? k)} (${fmtNum(n)})</option>`).join('')}
+        </select>
+      </div>
+      ${hint('Выберите класс и вид совета, чтобы видеть только нужное. Выбор сохранится, пока открыт сайт.')}
+    </div>
     ${list.length ? `
-      <div class="section-title"><h2>Сейчас важно</h2><span class="muted num">${fmtNum(list.length)}</span></div>
-      ${hint('Совет системы: что случилось, почему (с цифрами) и что сделать. Нажмите на бирку — откроется паспорт.')}
       <div class="tips appear">${list.slice(0, FIRST).map(tipCard).join('')}</div>
       ${list.length > FIRST ? `
         <button class="btn block" data-more style="margin-top:12px">Показать ещё ${fmtNum(list.length - FIRST)}</button>
-        <div data-rest hidden><ul class="list" style="margin-top:12px">${list.slice(FIRST).map(compactRow).join('')}</ul></div>` : ''}` : ''}
-    ${tasks.length ? `
-      <div class="section-title"><h2>Задачи</h2></div>
-      <div class="tips">${tasks.map(tipCard).join('')}</div>` : ''}`;
+        <div data-rest hidden><ul class="list" style="margin-top:12px">${list.slice(FIRST).map(compactRow).join('')}</ul></div>` : ''}`
+      : empty('По этому выбору советов нет.')}`;
+
+  const redraw = changes => { saveFilter({ ...f, ...changes }); drawTips(area, all); };
+  area.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => redraw({ level: b.dataset.level, kind: 'all' })));
+  $('#tip-kind', area).addEventListener('change', e => redraw({ kind: e.target.value }));
+  area.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => {
+    redraw({ level: 'all', kind: b.dataset.kind });
+    $('#tips-title')?.scrollIntoView({ block: 'start' });
+  }));
+  area.querySelector('[data-more]')?.addEventListener('click', e => {
+    e.currentTarget.remove();
+    area.querySelector('[data-rest]').hidden = false;
+  });
 }
 
-// Руководитель: сводка по всем советам + срочное
-function managerView(all) {
+// Руководитель: сводка по видам советов; нажатие на строку показывает эти советы ниже
+function managerSummary(all) {
   const byKind = {};
   for (const t of all) (byKind[t.kind] ??= []).push(t);
   const order = Object.entries(byKind).sort((a, b) => rank(a[1][0].level) - rank(b[1][0].level) || b[1].length - a[1].length);
-  const alarms = all.filter(t => t.level === 'alarm' && t.animal_id);
-  const cull = byKind.cull_candidate ?? [];
   return `
     <div class="section-title"><h2>Сводка советов по ферме</h2><span class="muted num">${fmtNum(all.length)}</span></div>
     <ul class="list">${order.map(([kind, list]) => `
-      <li><div class="list-item">
+      <li><button class="list-item" data-kind="${kind}">
         <span style="color:var(--${list[0].level === 'alarm' ? 'alarm' : list[0].level === 'warn' ? 'earth' : 'sky'})">${icon(LEVEL_ICON[list[0].level])}</span>
         <span class="grow">${esc(KIND_NAMES[kind] ?? kind)}<br><span class="muted small">Видят: ${esc([...new Set(list[0].roles)].map(r => ROLE_NAMES[r]).join(', '))}</span></span>
-        <b class="num">${fmtNum(kind === 'revaccination' ? list.length : list.length)}</b>
-      </div></li>`).join('')}</ul>
-    ${alarms.length ? `
-      <div class="section-title"><h2>Срочное</h2><span class="muted num">${fmtNum(alarms.length)}</span></div>
-      <div class="tips appear">${alarms.slice(0, FIRST).map(tipCard).join('')}</div>
-      ${alarms.length > FIRST ? `<button class="btn block" data-more style="margin-top:12px">Показать ещё ${fmtNum(alarms.length - FIRST)}</button>
-        <div data-rest hidden><ul class="list" style="margin-top:12px">${alarms.slice(FIRST).map(compactRow).join('')}</ul></div>` : ''}` : ''}
-    ${cull.length ? `
-      <div class="section-title"><h2>Кандидаты на выбраковку</h2><span class="muted num">${fmtNum(cull.length)}</span></div>
-      <ul class="list">${cull.slice(0, 20).map(compactRow).join('')}</ul>` : ''}`;
+        <b class="num">${fmtNum(list.length)}</b>${icon('next')}
+      </button></li>`).join('')}</ul>`;
 }
 
 const rank = l => ({ alarm: 0, warn: 1, info: 2 })[l];
-const compactRow = t => `<li><a class="list-item" href="#/cow/${t.animal_id}">
-  ${tag(t.inv_no)}<span class="grow"><span class="title">${esc(t.title)}</span><br><span class="muted small">${esc(t.why)}</span></span>${icon('next')}</a></li>`;
+const compactRow = t => t.animal_id
+  ? `<li><a class="list-item" href="#/cow/${t.animal_id}">
+      ${tag(t.inv_no)}<span class="grow"><span class="title">${esc(t.title)}</span><br><span class="muted small">${esc(t.why)}</span></span>${icon('next')}</a></li>`
+  : `<li><div class="list-item"><span class="grow"><span class="title">${esc(t.title)}</span><br><span class="muted small">${esc(t.why)}</span></span></div></li>`;
