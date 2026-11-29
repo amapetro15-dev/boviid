@@ -3,13 +3,18 @@ import { signIn, signOut, loadMe, changePassword, me } from '../api.js';
 import { icon } from '../icons.js';
 import { $, esc, busy, humanError } from '../ui.js';
 import { LOGIN_MAX_TRIES, LOGIN_LOCK_SECONDS } from '../settings.js';
+import { mountScene } from '../login-scene.js';
 
 let loginPassword = '';   // пароль, с которым вошли, — только в памяти, чтобы не «сменить» на него же
+let unmountScene = () => {};   // 3D-сцена входа: выгружается сразу после входа
 
-export function render(root, { onDone, mustChange }) {
+export function render(root, { onDone: done, mustChange }) {
+  const onDone = () => { unmountScene(); done(); };
   if (mustChange) return renderChange(root, onDone);
   root.innerHTML = `
-    <div class="login">
+    <div class="login login-scene">
+      <div class="scene" id="scene" aria-hidden="true"></div>
+      <main class="login-side" id="main">
       <form id="login-form" class="stack" novalidate>
         <span class="tag brand-tag">BoviID</span>
         <p class="muted">Паспорт каждой коровы</p>
@@ -29,7 +34,10 @@ export function render(root, { onDone, mustChange }) {
         <button class="btn primary block" id="submit">Войти</button>
         <p class="muted small">Забыли пароль? Его сбросит руководитель в разделе «Сотрудники».</p>
       </form>
+      </main>
     </div>`;
+  unmountScene();
+  unmountScene = mountScene($('#scene'));
   const form = $('#login-form'), err = $('#login-err'), pass = $('#password');
   $('#toggle').addEventListener('click', e => {
     const show = pass.type === 'password';
@@ -74,8 +82,9 @@ export function render(root, { onDone, mustChange }) {
 }
 
 function renderChange(root, onDone) {
+  unmountScene();
   root.innerHTML = `
-    <div class="login">
+    <div class="login" id="main">
       <form id="change-form" class="stack" novalidate>
         <h1>Придумайте свой пароль</h1>
         <p class="muted">${esc(me?.full_name ?? '')}, вы вошли с временным паролем. Его выдал руководитель — смените его на свой.</p>

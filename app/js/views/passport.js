@@ -137,8 +137,8 @@ function milkBlock(c) {
       <p><b class="num" style="font-size:22px">${fmtDec(last.yield_kg)} кг</b> <span class="muted">${fmtDate(last.record_date)}${avgKg ? `, до этого в среднем ${fmtDec(avgKg)} кг` : ''}</span></p>
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Удой за последние ${pts.length} контролей: от ${Math.min(...pts.map(p => +p.yield_kg))} до ${Math.max(...pts.map(p => +p.yield_kg))} кг, последний ${fmtDec(last.yield_kg)} кг">
         ${ticks.map(t => `<line class="axis" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join('')}
-        <polyline class="line" points="${pts.map((p, i) => `${x(i)},${y(+p.yield_kg)}`).join(' ')}"/>
-        ${pts.map((p, i) => `<circle class="dot" cx="${x(i)}" cy="${y(+p.yield_kg)}" r="4"/>`).join('')}
+        <polyline class="line draw" pathLength="1" points="${pts.map((p, i) => `${x(i)},${y(+p.yield_kg)}`).join(' ')}"/>
+        ${pts.map((p, i) => `<circle class="dot draw" cx="${x(i)}" cy="${y(+p.yield_kg)}" r="4"/>`).join('')}
         ${pts.map((p, i) => i % 2 === pts.length % 2 || pts.length < 7 ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${fmtDate(p.record_date, { year: false })}</text>` : '').join('')}
       </svg>
       ${lactTable(milk, c.events)}

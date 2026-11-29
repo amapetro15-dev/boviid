@@ -2,7 +2,7 @@
 // Здесь же: выбор коровы для записи и массовая прививка группы.
 import { dict, addEvents, deleteEvents, canWrite, hasRole, animalEvents, getAnimalsByIds, searchAnimals, listAnimals, me } from '../api.js';
 import { icon } from '../icons.js';
-import { $, $$, esc, tag, sheet, closeSheet, toast, busy, fmtDate, addDays, today, humanError, empty, failed, hint, plural } from '../ui.js';
+import { $, $$, esc, tag, sheet, closeSheet, toast, busy, fmtDate, addDays, today, humanError, empty, failed, hint, plural, celebrate } from '../ui.js';
 import { EVENT_TYPES, DISPOSAL_KINDS } from '../settings.js';
 
 const SAVE_LABEL = {
@@ -22,7 +22,8 @@ async function saveWithUndo(rows, text, onSaved) {
       catch (err) { toast(`Не удалось отменить: ${humanError(err)}`, { kind: 'error' }); }
     },
   });
-  onSaved?.();
+  await onSaved?.();
+  celebrate();
 }
 
 // ---------- Запись для одной коровы ----------

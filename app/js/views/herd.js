@@ -2,7 +2,7 @@
 // полнота записей по сотрудникам. Остальные — список коров по группам.
 import { herdSummary, hasRole, dict, listAnimals, groupCounts } from '../api.js';
 import { icon } from '../icons.js';
-import { $, $$, esc, tag, empty, failed, fmtNum, ageText, hint } from '../ui.js';
+import { $, $$, esc, tag, empty, failed, fmtNum, ageText, hint, countUp } from '../ui.js';
 
 export async function render(main, _p, { setTitle }) {
   setTitle('Стадо');
@@ -19,9 +19,9 @@ async function summary(main) {
   const missingNames = Object.entries(c.missing).sort((a, b) => b[1] - a[1]);
   main.innerHTML = `
     <div class="kpis">
-      <div class="kpi"><p class="label">В стаде</p><p class="value">${fmtNum(s.in_herd)}</p><p class="muted">${fmtNum(s.by_sex?.F ?? 0)} коров и тёлок, ${fmtNum(s.by_sex?.M ?? 0)} бычков</p></div>
-      <div class="kpi"><p class="label">Индекс полноты данных</p><p class="value">${c.index}%</p><p class="muted">полный паспорт у ${fmtNum(c.full)} из ${fmtNum(c.total)}</p></div>
-      <div class="kpi"><p class="label">Неполная история</p><p class="value">${fmtNum(s.incomplete_count)}</p><p class="muted">${fmtNum(s.import_issues_open)} строк из Excel ждут разбора</p></div>
+      <div class="kpi"><p class="label">В стаде</p><p class="value" data-count="${s.in_herd}" data-count-key="herd-in">${fmtNum(s.in_herd)}</p><p class="muted">${fmtNum(s.by_sex?.F ?? 0)} коров и тёлок, ${fmtNum(s.by_sex?.M ?? 0)} бычков</p></div>
+      <div class="kpi"><p class="label">Индекс полноты данных</p><p class="value" data-count="${c.index}" data-count-key="herd-index" data-count-suffix="%">${c.index}%</p><p class="muted">полный паспорт у ${fmtNum(c.full)} из ${fmtNum(c.total)}</p></div>
+      <div class="kpi"><p class="label">Неполная история</p><p class="value" data-count="${s.incomplete_count}" data-count-key="herd-incomplete">${fmtNum(s.incomplete_count)}</p><p class="muted">${fmtNum(s.import_issues_open)} строк из Excel ждут разбора</p></div>
     </div>
     <div class="row wrap" style="margin-top:16px"><a class="btn" href="#/milk">${icon('milk')}Загрузить контрольную дойку</a></div>
     ${hint('Индекс полноты — средняя доля заполненных частей паспорта: ИНЖ, происхождение, ветмероприятия за год, а у коров старше 26 мес. ещё осеменения, отёлы и удои.')}
@@ -47,6 +47,7 @@ async function summary(main) {
         ${s.staff.ins.map(r => staffRow(r, 'осеменения с результатом УЗИ')).join('')}
         ${s.staff.vet.map(r => staffRow(r, 'лечения, привязанные к корове')).join('')}
       </tbody></table></div>`;
+  countUp(main);
   $('#as-table').addEventListener('click', e => {
     const t = $('#groups-table'), showTable = t.hidden;
     t.hidden = !showTable; $('#bars').hidden = showTable;
