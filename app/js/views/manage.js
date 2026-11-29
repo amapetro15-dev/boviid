@@ -48,9 +48,9 @@ async function staff(box) {
 }
 
 function rolesPicker(main = 'vet', extra = []) {
-  return `<fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label" style="font-weight:500;margin-bottom:6px">Должность</legend>
+  return `<fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label" style="font-weight:500;margin-bottom:8px">Должность</legend>
       <div class="chips">${Object.entries(ROLE_NAMES).map(([k, n]) => `<button type="button" class="chip" data-role="${k}" aria-pressed="${k === main}">${n}</button>`).join('')}</div></fieldset>
-    <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label" style="font-weight:500;margin-bottom:6px">Совмещает (необязательно)</legend>
+    <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label" style="font-weight:500;margin-bottom:8px">Совмещает (необязательно)</legend>
       <div class="chips">${Object.entries(ROLE_NAMES).filter(([k]) => k !== 'ruk').map(([k, n]) => `<button type="button" class="chip small" data-extra="${k}" aria-pressed="${extra.includes(k)}">${n}</button>`).join('')}</div></fieldset>`;
 }
 

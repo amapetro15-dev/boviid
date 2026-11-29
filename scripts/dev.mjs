@@ -23,6 +23,11 @@ createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': TYPES['.js'], 'Cache-Control': 'no-store' });
     return res.end(configJs(SUPABASE_URL, SUPABASE_ANON_KEY));
   }
+  // только для проверки качества (шаг 9): автопроверка экрана, на Vercel этого файла нет
+  if (path === '/__dev/ui-audit.js') {
+    res.writeHead(200, { 'Content-Type': TYPES['.js'], 'Cache-Control': 'no-store' });
+    return res.end(await readFile(new URL('./ui-audit.js', import.meta.url)));
+  }
   // защита от выхода за пределы папки app/
   let file = normalize(join(ROOT, path));
   if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }

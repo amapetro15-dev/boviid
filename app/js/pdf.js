@@ -1,6 +1,6 @@
 // Паспорт животного в PDF: настоящий файл pasport_<номер>_<кличка>.pdf с QR-кодом на страницу проверки.
 // Кириллица — встроенный шрифт Fira Sans (TTF). Библиотеки грузятся только при первом скачивании.
-import { fmtDate, ageText, formatInzh, today } from './ui.js';
+import { fmtDate, fmtDec, ageText, formatInzh, today } from './ui.js';
 import { lactations } from './lactations.js';
 import { EVENT_TYPES, STATUS_NAMES } from './settings.js';
 import { describe } from './views/passport.js';
@@ -108,7 +108,7 @@ export async function downloadPassport(c, author) {
   const lact = lactations(c.milk, c.events);
   section('Удои по лактациям');
   lact.length ? table(['Лактация', 'Начало', 'Контролей', 'Средний удой, кг', 'Наибольший, кг', 'Жир, %', 'Белок, %'],
-    lact.map(l => [l.no ? `${l.no}-я` : '—', fmtDate(l.start), l.n, l.avgKg?.toFixed(1), l.maxKg?.toFixed(1), l.fat?.toFixed(2), l.protein?.toFixed(2)]),
+    lact.map(l => [l.no ? `${l.no}-я` : '—', fmtDate(l.start), l.n, fmtDec(l.avgKg), fmtDec(l.maxKg), fmtDec(l.fat, 2), fmtDec(l.protein, 2)]),
     [22, 26, 22, 30, 28, 25, 25]) : para('Контрольных доек нет.', { color: MUTED });
 
   // ---- События по разделам (только те, что видны должности того, кто скачивает) ----

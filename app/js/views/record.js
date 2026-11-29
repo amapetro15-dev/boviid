@@ -275,7 +275,9 @@ async function groupVaccination(main, procName, { setTitle }) {
     $$('[data-proc]', main).forEach(b => b.addEventListener('click', () => { st.proc = b.dataset.proc; draw(); }));
     $$('[data-group]', main).forEach(b => b.addEventListener('click', async () => {
       st.group = b.dataset.group;
-      st.animals = await listAnimals({ groupId: st.group });
+      b.insertAdjacentHTML('afterend', '<span class="skeleton" style="display:block;height:48px;margin-top:8px" aria-label="Загрузка коров группы"></span>');
+      try { st.animals = await listAnimals({ groupId: st.group }); }
+      catch (err) { main.insertAdjacentHTML('beforeend', failed(err)); $('#retry', main)?.addEventListener('click', () => b.click()); return; }
       st.checked = new Set(st.animals.map(a => a.id));
       draw();
     }));

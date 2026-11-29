@@ -43,6 +43,9 @@ export function plural(n, one, few, many) {
   return many;
 }
 export const fmtNum = n => (n ?? 0).toLocaleString('ru-RU');
+// Дробное число по-русски, с запятой: 19,1. Пусто — прочерк.
+export const fmtDec = (n, digits = 1) => n == null || n === '' || !Number.isFinite(Number(n)) ? '—'
+  : Number(n).toLocaleString('ru-RU', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 // ---------- Состояния экрана ----------
 export const loading = (rows = 3) =>

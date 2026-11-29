@@ -1,7 +1,7 @@
 // Паспорт коровы: бирка и метки, главное действие, удой, история событий (только своей части работы), происхождение.
 import { getAnimal, getCalves, animalEvents, milkRecords, dict, canSee, canWrite, getAnimalsByIds, me } from '../api.js';
 import { icon } from '../icons.js';
-import { $, $$, esc, tag, fmtDate, fmtTime, ageText, daysBetween, addDays, today, failed, empty, hint, fmtNum, busy, humanError } from '../ui.js';
+import { $, $$, esc, tag, fmtDate, fmtTime, ageText, daysBetween, addDays, today, failed, empty, hint, fmtNum, fmtDec, busy, humanError } from '../ui.js';
 import { EVENT_TYPES, SECTIONS, STATUS_NAMES } from '../settings.js';
 import { rememberCow } from './search.js';
 import { lactations } from '../lactations.js';
@@ -115,8 +115,8 @@ function lactTable(milk, events) {
   const rows = lactations(milk, events);
   return `<h3 style="margin:16px 0 8px">Удои по лактациям</h3>
     <div class="table-wrap"><table><thead><tr><th>Лактация</th><th>Начало</th><th class="num">Контролей</th><th class="num">Средний, кг</th><th class="num">Наибольший, кг</th><th class="num">Жир, %</th><th class="num">Белок, %</th></tr></thead>
-    <tbody>${rows.map(l => `<tr><td>${l.no ? `${l.no}-я` : '—'}</td><td>${fmtDate(l.start)}</td><td class="num">${l.n}</td><td class="num">${l.avgKg?.toFixed(1) ?? '—'}</td>
-      <td class="num">${l.maxKg?.toFixed(1) ?? '—'}</td><td class="num">${l.fat?.toFixed(2) ?? '—'}</td><td class="num">${l.protein?.toFixed(2) ?? '—'}</td></tr>`).join('')}</tbody></table></div>`;
+    <tbody>${rows.map(l => `<tr><td>${l.no ? `${l.no}-я` : '—'}</td><td>${fmtDate(l.start)}</td><td class="num">${l.n}</td><td class="num">${fmtDec(l.avgKg)}</td>
+      <td class="num">${fmtDec(l.maxKg)}</td><td class="num">${fmtDec(l.fat, 2)}</td><td class="num">${fmtDec(l.protein, 2)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function milkBlock(c) {
@@ -134,8 +134,8 @@ function milkBlock(c) {
   return `<section>
     <div class="section-title"><h2>Удой, кг в сутки</h2><span class="muted small">контроль раз в месяц</span></div>
     <div class="block chart">
-      <p><b class="num" style="font-size:22px">${esc(last.yield_kg)} кг</b> <span class="muted">${fmtDate(last.record_date)}${avgKg ? `, до этого в среднем ${avgKg.toFixed(1)} кг` : ''}</span></p>
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Удой за последние ${pts.length} контролей: от ${Math.min(...pts.map(p => +p.yield_kg))} до ${Math.max(...pts.map(p => +p.yield_kg))} кг, последний ${last.yield_kg} кг">
+      <p><b class="num" style="font-size:22px">${fmtDec(last.yield_kg)} кг</b> <span class="muted">${fmtDate(last.record_date)}${avgKg ? `, до этого в среднем ${fmtDec(avgKg)} кг` : ''}</span></p>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Удой за последние ${pts.length} контролей: от ${Math.min(...pts.map(p => +p.yield_kg))} до ${Math.max(...pts.map(p => +p.yield_kg))} кг, последний ${fmtDec(last.yield_kg)} кг">
         ${ticks.map(t => `<line class="axis" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join('')}
         <polyline class="line" points="${pts.map((p, i) => `${x(i)},${y(+p.yield_kg)}`).join(' ')}"/>
         ${pts.map((p, i) => `<circle class="dot" cx="${x(i)}" cy="${y(+p.yield_kg)}" r="4"/>`).join('')}
@@ -144,7 +144,7 @@ function milkBlock(c) {
       ${lactTable(milk, c.events)}
       <details style="margin-top:8px"><summary class="muted">Таблица контролей</summary>
         <div class="table-wrap"><table><thead><tr><th>Дата</th><th class="num">Удой, кг</th><th class="num">Жир, %</th><th class="num">Белок, %</th><th class="num">Соматика, тыс.</th><th class="num">День лактации</th></tr></thead>
-        <tbody>${[...milk].reverse().map(m => `<tr><td>${fmtDate(m.record_date)}</td><td class="num">${m.yield_kg ?? '—'}</td><td class="num">${m.fat_pct ?? '—'}</td><td class="num">${m.protein_pct ?? '—'}</td><td class="num">${m.scc ?? '—'}</td><td class="num">${m.dim ?? '—'}</td></tr>`).join('')}</tbody></table></div>
+        <tbody>${[...milk].reverse().map(m => `<tr><td>${fmtDate(m.record_date)}</td><td class="num">${fmtDec(m.yield_kg)}</td><td class="num">${fmtDec(m.fat_pct, 2)}</td><td class="num">${fmtDec(m.protein_pct, 2)}</td><td class="num">${m.scc ?? '—'}</td><td class="num">${m.dim ?? '—'}</td></tr>`).join('')}</tbody></table></div>
       </details>
     </div></section>`;
 }

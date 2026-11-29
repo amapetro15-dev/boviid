@@ -23,14 +23,13 @@ function greeting() {
 // Карточка совета: что случилось, почему (с цифрами), что сделать
 export function tipCard(t) {
   const target = t.animal_id ? `#/cow/${t.animal_id}` : t.kind === 'revaccination' ? `#/record/group/${encodeURIComponent(t.title.split(':')[0])}` : '';
+  // сначала «что случилось» во всю ширину, под ним — какая корова (на узком экране заголовок не зажат)
   return `<article class="tip ${t.level}">
-    <div class="tip-head">
-      ${t.animal_id ? `<a href="#/cow/${t.animal_id}" class="no-underline">${tag(t.inv_no, { size: 'm' })}</a>` : ''}
-      <div class="grow">
-        <p class="tip-title">${icon(LEVEL_ICON[t.level])}${esc(t.title)}</p>
-        ${t.animal_id ? `<p class="muted small">${esc(t.animal_name ?? 'без клички')}${t.group_name ? `, ${esc(t.group_name)}` : ''}</p>` : ''}
-      </div>
-    </div>
+    <p class="tip-title">${icon(LEVEL_ICON[t.level])}${esc(t.title)}</p>
+    ${t.animal_id ? `<div class="tip-head">
+      <a href="#/cow/${t.animal_id}" class="tag-link">${tag(t.inv_no, { size: 'm' })}</a>
+      <p class="muted">${esc(t.animal_name ?? 'без клички')}${t.group_name ? `, ${esc(t.group_name)}` : ''}</p>
+    </div>` : ''}
     <p class="why"><b>Почему:</b> ${esc(t.why)}</p>
     ${target ? `<a class="btn ${t.level === 'alarm' ? 'primary' : ''}" href="${target}">${esc(t.action)}</a>` : `<p><b>Что сделать:</b> ${esc(t.action)}</p>`}
   </article>`;

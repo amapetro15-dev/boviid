@@ -81,7 +81,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .row { display: flex; align-items: center; gap: var(--s3); }
 .wrap { flex-wrap: wrap; }
 .grow { flex: 1; min-width: 0; }
-.skip { position: absolute; left: -999px; top: 8px; background: var(--surface); padding: var(--s2) var(--s4); z-index: 100; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--surface); padding: 0 var(--s4); min-height: 44px; display: inline-flex; align-items: center; z-index: 100; }
 .skip:focus { left: 8px; }
 
 /* ---------- Каркас: телефон — нижнее меню, компьютер — боковое ---------- */
@@ -94,7 +94,7 @@ main.wide { max-width: 1200px; }
 
 .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--line);
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding-bottom: env(safe-area-inset-bottom); }
-.nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: var(--nav-h);
+.nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: var(--nav-h);
   color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 500; position: relative; }
 .nav a[aria-current='page'] { color: var(--ink); }
 .nav a[aria-current='page']::before { content: ''; position: absolute; top: 6px; width: 40px; height: 32px; z-index: -1;
@@ -103,7 +103,7 @@ main.wide { max-width: 1200px; }
 .nav .brand, .nav .nav-sub { display: none; }
 
 @media (min-width: 1024px) {
-  .shell { display: grid; grid-template-columns: 240px 1fr; }
+  .shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); }   /* minmax: широкая таблица не растягивает страницу */
   .nav { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; border-top: 0; border-right: 1px solid var(--line);
     padding: var(--s5) var(--s3); gap: var(--s1); }
   .nav .brand { display: flex; margin: 0 var(--s2) var(--s5); }
@@ -111,15 +111,16 @@ main.wide { max-width: 1200px; }
     font-size: 16px; border-radius: var(--r-control); }
   .nav a:hover { background: var(--pasture-soft); }
   .nav a[aria-current='page'] { background: var(--pasture-soft); }
-  .nav a[aria-current='page']::before { position: static; width: 6px; height: 24px; border-radius: 3px; z-index: 0; margin-left: -6px; }
+  .nav a[aria-current='page']::before { position: static; width: 4px; height: 24px; border-radius: 2px; z-index: 0; margin-left: -4px; }
   .nav a[aria-current='page'] .icon { color: var(--ink); }
-  .nav .nav-sub { display: flex; padding-left: var(--s6); font-size: 15px; min-height: 40px; }
+  .nav .nav-sub { display: flex; padding-left: var(--s6); font-size: 15px; min-height: 44px; }
   main { padding: var(--s5) var(--s6) var(--s7); }
   .topbar { padding: var(--s4) var(--s6); }
 }
 
 /* ---------- Бирка: номер коровы ---------- */
-.tag { display: inline-flex; align-items: center; gap: 6px; background: var(--tag); color: var(--tag-ink);
+/* Бирка — единственное исключение из сетки 4/8: несимметричные отступы рисуют форму ушной бирки */
+.tag { display: inline-flex; align-items: center; gap: 8px; background: var(--tag); color: var(--tag-ink);
   font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap;
   border-radius: 6px 6px 14px 14px; box-shadow: inset 0 0 0 1px var(--tag-edge); padding: 6px 10px 7px 8px; font-size: 16px; }
 .tag::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--tag-ink); flex: none; }
@@ -132,7 +133,8 @@ main.wide { max-width: 1200px; }
 /* ---------- Кнопки ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s5);
   border-radius: var(--r-control); border: 1.5px solid var(--field-line); background: var(--surface); color: var(--ink);
-  font-weight: 500; cursor: pointer; text-decoration: none; touch-action: manipulation; transition: background var(--t-fast), filter var(--t-fast); }
+  font-weight: 500; cursor: pointer; text-decoration: none; touch-action: manipulation; transition: background var(--t-fast), filter var(--t-fast);
+  text-align: center; line-height: 1.3; padding-block: var(--s2); }   /* длинный текст переносится ровно, по центру */
 .btn:hover { background: var(--pasture-soft); }
 .btn:active { filter: brightness(.92); }
 .btn.primary { background: var(--pasture); color: var(--on-pasture); border-color: var(--pasture); }
@@ -151,17 +153,18 @@ main.wide { max-width: 1200px; }
   cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: var(--s2); touch-action: manipulation; }
 .chip:hover { background: var(--pasture-soft); }
 .chip[aria-pressed='true'], .chip[aria-checked='true'] { background: var(--pasture); color: var(--on-pasture); border-color: var(--pasture); }
-.chip.small { min-height: 40px; font-size: 15px; }
+.chip[aria-pressed='true'] .muted, .chip[aria-checked='true'] .muted { color: inherit; }   /* серый на зелёном не читается */
+.chip.small { min-height: 44px; font-size: 15px; }
 
 /* ---------- Поля ---------- */
-.field { display: flex; flex-direction: column; gap: 6px; }
+.field { display: flex; flex-direction: column; gap: 8px; }
 .field > label, .field > .label { font-weight: 500; }
 .input { min-height: var(--tap); width: 100%; padding: 0 var(--s3); border-radius: var(--r-control); border: 1.5px solid var(--field-line);
   background: var(--surface); }
 textarea.input { padding: var(--s3); min-height: 96px; resize: vertical; }
 .input:focus { outline: 3px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
 .input[aria-invalid='true'] { border-color: var(--alarm); }
-.field .err { color: var(--alarm); font-size: 15px; display: flex; gap: 6px; align-items: flex-start; }
+.field .err { color: var(--alarm); font-size: 15px; display: flex; gap: 8px; align-items: flex-start; }
 .field .help { color: var(--muted); font-size: 14px; }
 .input-group { display: flex; }
 .input-group .input { border-top-right-radius: 0; border-bottom-right-radius: 0; }
@@ -179,13 +182,21 @@ textarea.input { padding: var(--s3); min-height: 96px; resize: vertical; }
 a.list-item:hover, button.list-item:hover { background: var(--pasture-soft); }
 .list-item .title { font-weight: 500; }
 
+/* Бирка-ссылка: цель нажатия не меньше 44 px */
+.tag-link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+
 /* Совет системы */
 .tip { background: var(--surface); border-radius: var(--r-block); padding: var(--s4); display: grid; gap: var(--s2); }
 .tip.alarm { box-shadow: inset 4px 0 0 var(--alarm); }
 .tip.warn { box-shadow: inset 4px 0 0 var(--earth); }
 .tip.info { box-shadow: inset 4px 0 0 var(--sky); }
-.tip .tip-head { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
-.tip .tip-title { font-weight: 600; font-size: 18px; display: flex; align-items: center; gap: var(--s2); }
+.tip .tip-head { display: flex; align-items: center; gap: var(--s3); }
+.tip .tip-head p { flex: 1; min-width: 0; }   /* длинная кличка с группой переносится рядом с биркой */
+.tip .tip-title { font-weight: 600; font-size: 18px; display: flex; align-items: flex-start; gap: var(--s2); }
+.tip .tip-title .icon { margin-top: 1px; }
+/* заголовок выбранного шаблона в окне записи */
+.sheet .tip-title { font-weight: 600; font-size: 20px; display: flex; align-items: center; gap: var(--s2); }
 .tip.alarm .tip-title .icon { color: var(--alarm); }
 .tip.warn .tip-title .icon { color: var(--earth); }
 .tip.info .tip-title .icon { color: var(--sky); }
@@ -196,7 +207,7 @@ a.list-item:hover, button.list-item:hover { background: var(--pasture-soft); }
 
 /* Метки статуса: всегда иконка + слово */
 .badges { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; font-size: 15px; font-weight: 500;
+.badge { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 8px; font-size: 15px; font-weight: 500;
   background: var(--pasture-soft); color: var(--ink); }
 .badge.alarm { background: var(--alarm-soft); color: var(--alarm); }
 .badge.earth { background: var(--earth-soft); color: var(--earth); }
@@ -256,8 +267,8 @@ tr:last-child td { border-bottom: 0; }
 @media (min-width: 1024px) { .toast { bottom: var(--s5); left: calc(50% + 120px); } }
 
 /* Индикатор сети */
-.net { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; padding: 4px 12px; border-radius: 20px; white-space: nowrap;
-  border: 0; color: var(--ink); cursor: pointer; min-height: 40px; max-width: 60vw; overflow: hidden; text-overflow: ellipsis;
+.net { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; padding: 4px 12px; border-radius: 20px; white-space: nowrap;
+  border: 0; color: var(--ink); cursor: pointer; min-height: 44px; max-width: 60vw; overflow: hidden; text-overflow: ellipsis;
   background: var(--pasture-soft); }
 .net.off { background: var(--alarm-soft); color: var(--alarm); }
 .net.sync { background: var(--sky-soft); color: var(--sky); }

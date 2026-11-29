@@ -123,8 +123,8 @@ begin
     select 'alarm' as level, 'milk_drop' as kind, array['vet'] as roles, a.id as animal_id, a.inv_no as inv_no,
            a.name as animal_name, a.gname as group_name,
            'Удой упал на ' || round(100 * (1 - v.last_kg / v.avg_kg)) || '%' as title,
-           'Контроль ' || to_char(v.record_date, 'DD.MM') || ': ' || v.last_kg || ' кг, в среднем за '
-             || (s->>'milk_avg_months') || ' мес. было ' || round(v.avg_kg, 1) || ' кг (' || v.n || ' контроля).' as why,
+           'Контроль ' || to_char(v.record_date, 'DD.MM') || ': ' || replace(v.last_kg::text, '.', ',') || ' кг, в среднем за '
+             || (s->>'milk_avg_months') || ' мес. было ' || replace(round(v.avg_kg, 1)::text, '.', ',') || ' кг (' || v.n || ' контроля).' as why,
            'Осмотреть корову: мастит, хромота, кетоз' as action, v.record_date as due
       from mavg v join a on a.id = v.animal_id
      where v.avg_kg > 0 and v.last_kg <= v.avg_kg * (1 - (s->>'milk_drop_pct')::numeric / 100)
@@ -219,7 +219,7 @@ begin
     union all
     select 'info', 'low_yield_high', array['brg','zoo'], a.id, a.inv_no, a.name, a.gname,
            'Низкий удой в «' || a.gname || '»',
-           'Контроль ' || to_char(v.record_date, 'DD.MM') || ': ' || v.yield_kg || ' кг при пороге ' || (s->>'high_group_low_kg') || ' кг.',
+           'Контроль ' || to_char(v.record_date, 'DD.MM') || ': ' || replace(v.yield_kg::text, '.', ',') || ' кг при пороге ' || (s->>'high_group_low_kg') || ' кг.',
            'Перевести в группу «Дойное»', v.record_date
       from mlast v join a on a.id = v.animal_id
      where a.gkind = 'high' and v.yield_kg < (s->>'high_group_low_kg')::numeric
