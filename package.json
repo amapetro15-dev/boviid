@@ -15,7 +15,8 @@
     "demo:passwords": "node scripts/demo-passwords.mjs",
     "assets": "node scripts/prepare-assets.mjs",
     "dev": "node scripts/prepare-assets.mjs && node scripts/dev.mjs",
-    "check:roles": "node scripts/check-roles.mjs"
+    "check:roles": "node scripts/check-roles.mjs",
+    "build": "node scripts/build.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
@@ -30,5 +31,8 @@
     "@phosphor-icons/core": "^2.1.1",
     "jspdf": "^4.2.1",
     "qrcode-generator": "^2.0.4"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
