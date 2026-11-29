@@ -5,8 +5,6 @@
 // Запуск: npm run assets (выполняется сам перед npm run dev и npm run build)
 
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 
 const root = new URL('../', import.meta.url);
 const nm = p => new URL(`node_modules/${p}`, root);
@@ -20,11 +18,6 @@ copyFileSync(nm('jspdf/dist/jspdf.umd.min.js'), app('vendor/jspdf.umd.min.js'));
 copyFileSync(nm('qrcode-generator/dist/qrcode.mjs'), app('vendor/qrcode.mjs'));
 // Для загрузки файла контрольных доек (грузится только на этом экране): чтение Excel в браузере
 copyFileSync(nm('exceljs/dist/exceljs.min.js'), app('vendor/exceljs.min.js'));
-
-// 3D-сцена экрана входа: только нужные части Three.js, сжатые (≈140 КБ при передаче).
-// Грузится лишь на экране входа и только при сети; в офлайн-копию сайта не попадает.
-execFileSync(process.execPath, [fileURLToPath(nm('esbuild/bin/esbuild')), fileURLToPath(new URL('scripts/vendor-src/three-lite.js', root)),
-  '--bundle', '--minify', '--format=esm', '--target=es2020', '--legal-comments=eof', `--outfile=${fileURLToPath(app('vendor/three-lite.min.js'))}`, '--log-level=warning']);
 
 mkdirSync(app('fonts'), { recursive: true });
 for (const sub of ['cyrillic', 'latin'])

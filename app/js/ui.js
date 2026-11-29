@@ -131,37 +131,3 @@ export async function busy(btn, fn, text = 'Сохраняю…') {
 
 // Подсказка режима обучения (видна, только когда режим включён)
 export const hint = text => `<p class="hint">${icon('learn', { size: 20 })}<span>${text}</span></p>`;
-
-// ---------- Микроанимации ----------
-const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// Числа досчитываются от 0 при первом открытии экрана (за сеанс): <b data-count="1142" data-count-key="herd">1 142</b>
-// Цифры моноширинные — вёрстка не прыгает. При «уменьшить движение» сразу итоговое число.
-export function countUp(root = document) {
-  root.querySelectorAll('[data-count]').forEach(el => {
-    const target = Number(el.dataset.count), key = `boviid-counted:${el.dataset.countKey ?? ''}`;
-    if (!Number.isFinite(target) || reduceMotion() || sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, '1');
-    const suffix = el.dataset.countSuffix ?? '', start = performance.now(), dur = 600;
-    const step = now => {
-      const k = Math.min(1, (now - start) / dur), eased = 1 - (1 - k) ** 3;
-      el.textContent = Math.round(target * eased).toLocaleString('ru-RU') + suffix;
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  });
-}
-
-// После сохранения записи: бирка коровы в паспорте коротко «кивает», рядом прорисовывается галочка
-export function celebrate() {
-  const t = document.querySelector('main .tag.l');
-  if (!t || reduceMotion()) return;
-  t.classList.remove('nod'); void t.offsetWidth; t.classList.add('nod');
-  const c = document.createElement('span');
-  c.className = 'done-check';
-  c.setAttribute('aria-hidden', 'true');
-  c.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>';
-  t.append(c);
-  setTimeout(() => c.classList.add('out'), 900);
-  setTimeout(() => { c.remove(); t.classList.remove('nod'); }, 1150);
-}

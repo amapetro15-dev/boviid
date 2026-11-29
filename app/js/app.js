@@ -112,9 +112,6 @@ async function route() {
   const [first, ...params] = location.hash.replace(/^#\/?/, '').split('/');
   const name = VIEWS[first] ? first : 'day';
   const loader = VIEWS[name] ?? VIEWS.day;
-  // проверка паспорта по QR — отдельная страница без меню (как без входа)
-  if (name === 'verify') { cleanup?.(); cleanup = null; return (await VIEWS.verify()).render($('#root'), params); }
-  if (!$('#main')) { renderShell(); $('#net').addEventListener('click', openQueue); refreshQueueState(); }
   if (name === 'manage' && !isManager()) return go('day');
   // подсветка пункта меню
   document.querySelectorAll('[data-nav]').forEach(a => {
@@ -124,7 +121,6 @@ async function route() {
   cleanup?.();
   const main = $('#main');
   main.className = ['herd', 'manage'].includes(name) ? 'wide' : '';
-  void main.offsetWidth; main.classList.add('enter');   // мягкое появление экрана (250 мс)
   main.innerHTML = '';
   try {
     const view = await loader();
@@ -136,9 +132,7 @@ async function route() {
   main.focus({ preventScroll: true });
   scrollTo(0, 0);
 }
-// со страницы проверки по QR (открыта без входа) — в приложение: сначала вход
-addEventListener('hashchange', () => (!me && !location.hash.startsWith('#/verify/') ? start() : route()));
-document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('tab-hidden', document.hidden));
+addEventListener('hashchange', route);
 
 // Старт: есть вход — показываем приложение, нет — экран входа
 async function start() {

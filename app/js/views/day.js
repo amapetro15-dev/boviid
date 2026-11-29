@@ -1,7 +1,7 @@
 // «Мой день»: приветствие, поиск, советы системы своей должности, задачи, недавние коровы.
 import { me, tips, isManager } from '../api.js';
 import { icon } from '../icons.js';
-import { $, esc, tag, empty, failed, fmtNum, hint, countUp } from '../ui.js';
+import { $, esc, tag, empty, failed, fmtNum, hint } from '../ui.js';
 import { ROLE_NAMES } from '../settings.js';
 import { recentCows } from './search.js';
 
@@ -96,7 +96,7 @@ function drawTips(area, all) {
 
   area.innerHTML = `
     ${isManager() ? managerSummary(all) : ''}
-    <div class="section-title" id="tips-title"><h2>${isManager() ? 'Советы' : 'Сейчас важно'}</h2><span class="muted num"><span data-count="${list.length}" data-count-key="tips-${f.level}-${f.kind}">${fmtNum(list.length)}</span> из ${fmtNum(all.length)}</span></div>
+    <div class="section-title" id="tips-title"><h2>${isManager() ? 'Советы' : 'Сейчас важно'}</h2><span class="muted num">${fmtNum(list.length)} из ${fmtNum(all.length)}</span></div>
     <div class="stack" style="margin-bottom:16px">
       <div class="chips" role="group" aria-label="Насколько срочно">
         ${LEVELS.filter(([l]) => byLevel(l).length).map(([l, name]) =>
@@ -118,7 +118,6 @@ function drawTips(area, all) {
         <div data-rest hidden><ul class="list" style="margin-top:12px">${list.slice(FIRST).map(compactRow).join('')}</ul></div>` : ''}`
       : empty('По этому выбору советов нет.')}`;
 
-  countUp(area);
   const redraw = changes => { saveFilter({ ...f, ...changes }); drawTips(area, all); };
   area.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => redraw({ level: b.dataset.level, kind: 'all' })));
   $('#tip-kind', area).addEventListener('change', e => redraw({ kind: e.target.value }));

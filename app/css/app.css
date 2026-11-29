@@ -246,7 +246,7 @@ tr:last-child td { border-bottom: 0; }
 .scrim { position: fixed; inset: 0; background: rgba(10, 16, 12, .5); z-index: 50; animation: fade var(--t-base) ease-out; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; background: var(--surface); border-radius: var(--r-raised) var(--r-raised) 0 0;
   box-shadow: var(--shadow-raised); max-height: 92dvh; overflow: auto; padding: var(--s4) var(--s4) calc(var(--s5) + env(safe-area-inset-bottom));
-  animation: rise 260ms cubic-bezier(.2, 1.15, .35, 1); }
+  animation: rise var(--t-base) cubic-bezier(.2, .8, .2, 1); }
 .sheet-head { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s4); }
 .sheet-head h2 { flex: 1; font-size: 20px; }
 @media (min-width: 768px) {
@@ -298,54 +298,12 @@ body.learn .hint { display: flex; }
 .login form { width: min(400px, 100%); }
 .brand-tag { font-size: 24px; }
 
-/* ---------- Экран входа: сцена фермы + форма ---------- */
-.login.login-scene { display: grid; grid-template-rows: minmax(200px, 32vh) 1fr; place-items: stretch; padding: 0; }
-.scene { position: relative; overflow: hidden; background: var(--sky-soft); }
-.scene-static, .scene-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.scene-canvas { opacity: 0; transition: opacity 300ms ease-out; }     /* 3D проявляется поверх картинки */
-.scene-canvas.on { opacity: 1; }
-main.login-side { display: grid; place-items: center; max-width: none; margin: 0;
-  padding: var(--s5) var(--s4) calc(var(--s5) + env(safe-area-inset-bottom)); }
-@media (min-width: 900px) {
-  .login.login-scene { grid-template-rows: none; grid-template-columns: 1.15fr 1fr; }
-}
-
-/* ---------- Проверка паспорта: карточка «Паспорт подлинный» ---------- */
-.verify-card { background: var(--surface); border-radius: var(--r-raised); padding: var(--s5); box-shadow: 0 8px 32px rgba(27, 42, 32, .12);
-  animation: rise 300ms cubic-bezier(.2, .8, .2, 1) both; }
-.verify-head { display: flex; align-items: center; gap: var(--s4); }
-.seal { width: 64px; height: 64px; flex: none; color: var(--pasture); animation: seal-pop 300ms cubic-bezier(.2, 1.3, .4, 1) 80ms both; }
-.seal.bad { color: var(--alarm); }
-.seal .ring, .seal .mark { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 300ms ease-out forwards; }
-.seal .mark { animation-delay: 220ms; }
-.verify-rows > * { animation: rise 250ms cubic-bezier(.2, .8, .2, 1) both; }
-.verify-rows > *:nth-child(1) { animation-delay: 200ms; } .verify-rows > *:nth-child(2) { animation-delay: 240ms; }
-.verify-rows > *:nth-child(3) { animation-delay: 280ms; } .verify-rows > *:nth-child(4) { animation-delay: 320ms; }
-
-/* ---------- Микроанимации рабочих экранов ---------- */
-main.enter { animation: page-in 250ms cubic-bezier(.2, .8, .2, 1); }          /* смена экрана */
-.chart .line.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 300ms ease-out forwards; }   /* линия удоя рисуется */
-.chart .dot.draw { animation: fade 200ms ease-out 250ms both; }
-.tag.nod { animation: nod 300ms ease-out; transform-origin: 50% 0; }           /* бирка «кивает» после сохранения */
-.tag.l { position: relative; }
-.done-check { position: absolute; top: -14px; right: -14px; width: 32px; height: 32px; border-radius: 50%;
-  background: var(--pasture); color: var(--on-pasture); display: grid; place-items: center; pointer-events: none;
-  animation: seal-pop 250ms cubic-bezier(.2, 1.3, .4, 1) both; }
-.done-check path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 250ms ease-out 120ms forwards; }
-.done-check.out { opacity: 0; transition: opacity 200ms ease-in; }
-.appear > *:nth-child(6) { animation-delay: 200ms; } .appear > *:nth-child(n+7) { animation-delay: 240ms; }
-html.tab-hidden .skeleton { animation-play-state: paused; }                    /* блик не крутится в скрытой вкладке */
-
 /* ---------- Движение ---------- */
 @keyframes rise { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes sink { to { transform: translate(-50%, 12px); opacity: 0; } }
 @keyframes pop { from { transform: translate(-50%, -46%); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes shimmer { to { background-position: -200% 0; } }
-@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
-@keyframes draw { to { stroke-dashoffset: 0; } }
-@keyframes nod { 30% { transform: rotate(-8deg); } 70% { transform: rotate(5deg); } }
-@keyframes seal-pop { from { opacity: 0; transform: scale(.6); } }
 .appear > * { animation: rise var(--t-base) cubic-bezier(.2, .8, .2, 1) both; }
 .appear > *:nth-child(2) { animation-delay: 40ms; } .appear > *:nth-child(3) { animation-delay: 80ms; }
 .appear > *:nth-child(4) { animation-delay: 120ms; } .appear > *:nth-child(5) { animation-delay: 160ms; }
